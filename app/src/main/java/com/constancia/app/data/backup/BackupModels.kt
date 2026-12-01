@@ -1,0 +1,185 @@
+package com.constancia.app.data.backup
+
+import com.constancia.app.core.time.DayOfWeekMask
+import com.constancia.app.data.local.entity.HabitEntity
+import com.constancia.app.data.local.entity.HabitLogEntity
+import com.constancia.app.data.local.entity.MilestoneEntity
+import com.constancia.app.data.local.entity.ReminderEntity
+import com.constancia.app.data.local.entity.SubtaskEntity
+import com.constancia.app.data.local.entity.TaskEntity
+import com.constancia.app.domain.model.FrequencyType
+import com.constancia.app.domain.model.LogStatus
+import com.constancia.app.domain.model.MilestoneType
+import com.constancia.app.domain.model.TaskPriority
+import kotlinx.serialization.Serializable
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+
+/**
+ * Formato de copia v1. Fechas en ISO-8601 (legibles y estables), días de la semana como máscara,
+ * enums por nombre. Los ids se conservan para mantener las relaciones.
+ */
+@Serializable
+data class BackupFile(
+    val format: String = FORMAT,
+    val version: Int = VERSION,
+    val exportedAt: String,
+    val appVersion: String = "",
+    val habits: List<HabitDto> = emptyList(),
+    val logs: List<LogDto> = emptyList(),
+    val tasks: List<TaskDto> = emptyList(),
+    val subtasks: List<SubtaskDto> = emptyList(),
+    val reminders: List<ReminderDto> = emptyList(),
+    val milestones: List<MilestoneDto> = emptyList(),
+    val preferences: PreferencesDto? = null,
+) {
+    companion object {
+        const val FORMAT = "constancia-backup"
+        const val VERSION = 1
+    }
+}
+
+@Serializable
+data class HabitDto(
+    val id: Long,
+    val name: String,
+    val description: String? = null,
+    val category: String? = null,
+    val iconKey: String,
+    val colorArgb: Int,
+    val startDate: String,
+    val frequencyType: String,
+    val daysOfWeekMask: Int = 0,
+    val timesPerWeek: Int? = null,
+    val sortOrder: Int = 0,
+    val archived: Boolean = false,
+    val archivedAt: String? = null,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+@Serializable
+data class LogDto(
+    val habitId: Long,
+    val date: String,
+    val status: String,
+    val note: String? = null,
+    val loggedAt: String,
+)
+
+@Serializable
+data class TaskDto(
+    val id: Long,
+    val title: String,
+    val notes: String? = null,
+    val dueDate: String? = null,
+    val priority: Int = 1,
+    val completed: Boolean = false,
+    val completedAt: String? = null,
+    val autoReschedule: Boolean = true,
+    val originalDueDate: String? = null,
+    val rescheduleCount: Int = 0,
+    val sortOrder: Int = 0,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+@Serializable
+data class SubtaskDto(
+    val id: Long,
+    val taskId: Long,
+    val title: String,
+    val completed: Boolean = false,
+    val position: Int = 0,
+)
+
+@Serializable
+data class ReminderDto(
+    val id: Long,
+    val habitId: Long? = null,
+    val taskId: Long? = null,
+    val time: String,
+    val daysOfWeekMask: Int = DayOfWeekMask.ALL,
+    val enabled: Boolean = true,
+    val createdAt: String,
+)
+
+@Serializable
+data class MilestoneDto(
+    val habitId: Long,
+    val type: String,
+    val achievedOn: String,
+    val celebrated: Boolean = true,
+)
+
+@Serializable
+data class PreferencesDto(
+    val themeMode: String = "SYSTEM",
+    val dynamicColor: Boolean = true,
+    val autoRescheduleByDefault: Boolean = true,
+)
+
+// ------------------------------------------------------------------ Entidad -> DTO
+
+fun HabitEntity.toDto() = HabitDto(
+    id = id, name = name, description = description, category = category, iconKey = iconKey,
+    colorArgb = colorArgb, startDate = startDate.toString(), frequencyType = frequencyType.name,
+    daysOfWeekMask = DayOfWeekMask.toMask(daysOfWeek), timesPerWeek = timesPerWeek, sortOrder = sortOrder,
+    archived = archived, archivedAt = archivedAt?.toString(), createdAt = createdAt.toString(),
+    updatedAt = updatedAt.toString(),
+)
+
+fun HabitLogEntity.toDto() = LogDto(habitId, date.toString(), status.name, note, loggedAt.toString())
+
+fun TaskEntity.toDto() = TaskDto(
+    id = id, title = title, notes = notes, dueDate = dueDate?.toString(), priority = priority.level,
+    completed = completed, completedAt = completedAt?.toString(), autoReschedule = autoReschedule,
+    originalDueDate = originalDueDate?.toString(), rescheduleCount = rescheduleCount, sortOrder = sortOrder,
+    createdAt = createdAt.toString(), updatedAt = updatedAt.toString(),
+)
+
+fun SubtaskEntity.toDto() = SubtaskDto(id, taskId, title, completed, position)
+
+fun ReminderEntity.toDto() = ReminderDto(
+    id = id, habitId = habitId, taskId = taskId, time = time.toString(),
+    daysOfWeekMask = DayOfWeekMask.toMask(daysOfWeek), enabled = enabled, createdAt = createdAt.toString(),
+)
+
+fun MilestoneEntity.toDto() = MilestoneDto(habitId, type.name, achievedOn.toString(), celebrated)
+
+// ------------------------------------------------------------------ DTO -> Entidad
+
+fun HabitDto.toEntity() = HabitEntity(
+    id = id, name = name, description = description, category = category, iconKey = iconKey,
+    colorArgb = colorArgb, startDate = LocalDate.parse(startDate),
+    frequencyType = FrequencyType.valueOf(frequencyType), daysOfWeek = DayOfWeekMask.fromMask(daysOfWeekMask),
+    timesPerWeek = timesPerWeek, sortOrder = sortOrder, archived = archived,
+    archivedAt = archivedAt?.let(Instant::parse), createdAt = Instant.parse(createdAt),
+    updatedAt = Instant.parse(updatedAt),
+)
+
+fun LogDto.toEntity() = HabitLogEntity(
+    habitId = habitId, date = LocalDate.parse(date), status = LogStatus.valueOf(status), note = note,
+    loggedAt = Instant.parse(loggedAt),
+)
+
+fun TaskDto.toEntity() = TaskEntity(
+    id = id, title = title, notes = notes, dueDate = dueDate?.let(LocalDate::parse),
+    priority = TaskPriority.fromLevel(priority), completed = completed, completedAt = completedAt?.let(Instant::parse),
+    autoReschedule = autoReschedule, originalDueDate = originalDueDate?.let(LocalDate::parse),
+    rescheduleCount = rescheduleCount, sortOrder = sortOrder, createdAt = Instant.parse(createdAt),
+    updatedAt = Instant.parse(updatedAt),
+)
+
+fun SubtaskDto.toEntity() = SubtaskEntity(id, taskId, title, completed, position)
+
+fun ReminderDto.toEntity() = ReminderEntity(
+    id = id, habitId = habitId, taskId = taskId, time = LocalTime.parse(time),
+    daysOfWeek = DayOfWeekMask.fromMask(daysOfWeekMask), enabled = enabled, createdAt = Instant.parse(createdAt),
+)
+
+fun MilestoneDto.toEntity() = MilestoneEntity(
+    habitId = habitId, type = MilestoneType.valueOf(type), achievedOn = LocalDate.parse(achievedOn),
+    celebrated = celebrated,
+)

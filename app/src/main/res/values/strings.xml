@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Constancia</string>
+
+    <!-- Navegación -->
+    <string name="nav_today">Hoy</string>
+    <string name="nav_habits">Hábitos</string>
+    <string name="nav_tasks">Tareas</string>
+    <string name="nav_progress">Progreso</string>
+
+    <!-- Fechas -->
+    <string name="date_today">Hoy</string>
+    <string name="date_yesterday">Ayer</string>
+    <string name="date_tomorrow">Mañana</string>
+    <string name="date_none">Sin fecha</string>
+    <string name="date_pick">Elegir fecha</string>
+
+    <!-- Comunes -->
+    <string name="action_go_today">Ir a hoy</string>
+    <string name="action_settings">Ajustes</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_ok">Aceptar</string>
+    <string name="action_add">Añadir</string>
+    <string name="action_remove">Quitar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_back">Atrás</string>
+    <string name="action_new">Nuevo</string>
+
+    <!-- Hoy -->
+    <string name="section_habits">Hábitos</string>
+    <string name="section_tasks">Tareas</string>
+    <string name="today_progress">%1$d de %2$d completados</string>
+    <string name="today_all_done">¡Día completado!</string>
+    <string name="today_empty_title">Nada programado para este día</string>
+    <string name="today_empty_body">Pulsa + para crear un hábito o una tarea.</string>
+    <string name="today_future_hint">Los hábitos se podrán marcar ese día</string>
+    <string name="habit_week_progress">%1$d/%2$d esta semana</string>
+    <string name="habit_justified">Día justificado</string>
+    <string name="cd_habit_toggle">Marcar %1$s</string>
+
+    <!-- Tareas -->
+    <string name="task_overdue">Vencida · %1$s</string>
+    <string name="task_reschedule_tomorrow">Mover a mañana</string>
+    <string name="task_moved_tomorrow">Tarea movida a mañana</string>
+    <string name="task_subtasks_progress">%1$d/%2$d</string>
+    <string name="task_toggle_subtasks">Ver subtareas</string>
+    <string name="priority_low">Baja</string>
+    <string name="priority_medium">Media</string>
+    <string name="priority_high">Alta</string>
+    <plurals name="task_rescheduled_count">
+        <item quantity="one">Pospuesta %d vez</item>
+        <item quantity="other">Pospuesta %d veces</item>
+    </plurals>
+    <string name="tasks_title">Tareas</string>
+    <string name="tasks_section_today">Hoy y vencidas</string>
+    <string name="tasks_section_upcoming">Próximas</string>
+    <string name="tasks_section_undated">Sin fecha</string>
+    <string name="tasks_empty_title">No tienes tareas pendientes</string>
+    <string name="tasks_empty_body">Añade una con el botón +.</string>
+    <string name="task_deleted">Tarea eliminada</string>
+
+    <!-- Acciones de hábito (pulsación larga) -->
+    <string name="habit_note_label">Nota (opcional)</string>
+    <string name="habit_note_placeholder">Sensaciones, métricas, contexto…</string>
+    <string name="habit_complete_with_note">Completar con nota</string>
+    <string name="habit_save_note">Guardar nota</string>
+    <string name="habit_justify_title">Justificar día</string>
+    <string name="habit_justify_explanation">Para días en los que no pudiste por causas ajenas (enfermedad, viaje…). No rompe la racha ni cuenta como fallo, pero tampoco suma.</string>
+    <string name="habit_justify_action">Justificar este día</string>
+    <string name="habit_unjustify_action">Quitar justificación</string>
+    <plurals name="habit_justifications_left">
+        <item quantity="one">Te queda %d justificación este mes</item>
+        <item quantity="other">Te quedan %d justificaciones este mes</item>
+    </plurals>
+    <string name="habit_justify_limit">Ya has usado las %1$d justificaciones de este mes</string>
+    <string name="habit_justified_snackbar">Día justificado. %1$s</string>
+    <string name="habit_edit">Editar hábito</string>
+
+    <!-- Alta rápida -->
+    <string name="quick_add_habit">Hábito</string>
+    <string name="quick_add_task">Tarea</string>
+    <string name="quick_add_habit_placeholder">Nombre del hábito</string>
+    <string name="quick_add_task_placeholder">¿Qué tienes que hacer?</string>
+    <string name="quick_add_habit_hint">Se crea como diario desde hoy. Puedes cambiarlo después.</string>
+    <string name="quick_add_more_options">Más opciones</string>
+    <string name="quick_add_subtask_placeholder">Añadir subtarea</string>
+    <string name="quick_add_priority">Prioridad</string>
+    <string name="habit_created">Hábito creado</string>
+    <string name="task_created">Tarea creada</string>
+
+    <!-- Lista de hábitos -->
+    <string name="habits_title">Mis hábitos</string>
+    <string name="habits_empty_title">Aún no tienes hábitos</string>
+    <string name="habits_empty_body">Crea el primero con el botón +.</string>
+    <string name="habit_since">Desde el %1$s</string>
+    <string name="freq_daily">Todos los días</string>
+    <plurals name="freq_times_per_week">
+        <item quantity="one">%d vez por semana</item>
+        <item quantity="other">%d veces por semana</item>
+    </plurals>
+
+    <!-- Editor -->
+    <string name="editor_new_title">Nuevo hábito</string>
+    <string name="editor_edit_title">Editar hábito</string>
+    <string name="editor_name">Nombre</string>
+    <string name="editor_description">Descripción corta</string>
+    <string name="editor_category">Categoría</string>
+    <string name="editor_icon">Icono</string>
+    <string name="editor_color">Color</string>
+    <string name="editor_start_date">Fecha de inicio</string>
+    <string name="editor_frequency">Frecuencia</string>
+    <string name="editor_freq_daily">Diaria</string>
+    <string name="editor_freq_days">Días</string>
+    <string name="editor_freq_weekly">Semanal</string>
+    <string name="editor_decrease">Menos</string>
+    <string name="editor_increase">Más</string>
+    <string name="editor_archive">Archivar</string>
+    <string name="editor_archive_title">¿Archivar este hábito?</string>
+    <string name="editor_archive_body">Dejará de aparecer en Hoy. Su historial y sus hitos se conservan.</string>
+    <string name="error_name_required">El nombre es obligatorio</string>
+    <string name="error_days_required">Elige al menos un día</string>
+    <string name="error_times_per_week">Elige entre 1 y 6 veces</string>
+
+    <!-- Progreso -->
+    <string name="progress_title">Progreso</string>
+
+    <!-- Ajustes -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="settings_dynamic_color">Colores del fondo de pantalla</string>
+    <string name="settings_dynamic_color_desc">Material You (Android 12+)</string>
+    <string name="settings_auto_reschedule">Pasar tareas pendientes al día siguiente</string>
+    <string name="settings_auto_reschedule_desc">Valor por defecto para las tareas nuevas</string>
+
+    <!-- ===================== Fase 2: estadísticas ===================== -->
+    <string name="action_edit">Editar</string>
+    <string name="habit_view_stats">Ver estadísticas</string>
+    <string name="trajectory_starts_on">Empieza el %1$s</string>
+    <string name="trajectory_starts_today">Empieza hoy</string>
+    <string name="trajectory_active">Activo desde hace %1$s</string>
+    <string name="list_and">y</string>
+    <plurals name="unit_years">
+        <item quantity="one">%d año</item>
+        <item quantity="other">%d años</item>
+    </plurals>
+    <plurals name="unit_months">
+        <item quantity="one">%d mes</item>
+        <item quantity="other">%d meses</item>
+    </plurals>
+    <plurals name="unit_days">
+        <item quantity="one">%d día</item>
+        <item quantity="other">%d días</item>
+    </plurals>
+    <plurals name="streak_weeks">
+        <item quantity="one">%d semana seguida</item>
+        <item quantity="other">%d semanas seguidas</item>
+    </plurals>
+    <plurals name="streak_times">
+        <item quantity="one">%d vez seguida</item>
+        <item quantity="other">%d veces seguidas</item>
+    </plurals>
+    <plurals name="total_completions">
+        <item quantity="one">Completado %d vez</item>
+        <item quantity="other">Completado %d veces</item>
+    </plurals>
+    <string name="stat_current_streak">Racha actual</string>
+    <string name="stat_best_streak">Mejor racha</string>
+    <string name="stat_strength">Fuerza</string>
+    <string name="stat_strength_help">Sube con la constancia; un fallo aislado apenas la baja.</string>
+    <string name="consistency_title">Constancia</string>
+    <string name="consistency_week">Esta semana</string>
+    <string name="consistency_month">Este mes</string>
+    <string name="consistency_overall">Total</string>
+    <string name="percent_none">—</string>
+    <string name="next_milestone_title">Próximo hito: %1$s</string>
+    <plurals name="next_milestone_left">
+        <item quantity="one">Te falta %d día de racha</item>
+        <item quantity="other">Te faltan %d días de racha</item>
+    </plurals>
+    <string name="all_milestones">¡Has conseguido todos los hitos!</string>
+    <string name="calendar_title">Calendario</string>
+    <string name="calendar_prev">Mes anterior</string>
+    <string name="calendar_next">Mes siguiente</string>
+    <string name="calendar_hint">Toca un día para marcarlo o desmarcarlo.</string>
+    <string name="heatmap_habit_title">Últimos 6 meses</string>
+    <string name="heatmap_less">Menos</string>
+    <string name="heatmap_more">Más</string>
+    <string name="milestones_title">Hitos</string>
+    <string name="milestone_locked">Bloqueado</string>
+    <string name="milestone_7">7 días</string>
+    <string name="milestone_21">21 días</string>
+    <string name="milestone_30">30 días</string>
+    <string name="milestone_90">90 días</string>
+    <string name="milestone_180">6 meses</string>
+    <string name="milestone_365">1 año</string>
+    <string name="notes_title">Notas</string>
+    <string name="notes_empty">Aún no hay notas. Mantén pulsado el hábito en Hoy para añadir una.</string>
+
+    <string name="progress_active_habits">Hábitos activos</string>
+    <string name="progress_total_completions">Completados</string>
+    <string name="progress_month_rate">Constancia del mes</string>
+    <string name="progress_best_streak">Mejor racha activa</string>
+    <string name="progress_heatmap_title">Último año</string>
+    <string name="progress_monthly_title">Evolución mensual</string>
+    <string name="progress_milestones_title">Hitos desbloqueados</string>
+    <string name="progress_milestones_empty">Tu primer hito llega a los 7 días de racha.</string>
+    <string name="progress_habits_title">Por hábito</string>
+    <string name="progress_empty_title">Aún no hay datos</string>
+    <string name="progress_empty_body">Crea un hábito y márcalo para ver aquí tu progreso.</string>
+
+    <string name="celebration_title">¡Hito conseguido!</string>
+    <string name="celebration_body">%1$s: %2$s de racha</string>
+    <string name="celebration_action">¡A por el siguiente!</string>
+
+    <string name="habits_archived">Archivados</string>
+    <string name="habit_restore">Restaurar</string>
+
+    <!-- ===================== Fase 3: recordatorios ===================== -->
+    <string name="reminders_title">Recordatorios</string>
+    <string name="reminders_add">Añadir recordatorio</string>
+    <string name="reminders_none">Sin recordatorios</string>
+    <string name="reminder_remove">Quitar recordatorio</string>
+    <string name="reminder_time_title">Hora del recordatorio</string>
+    <string name="reminder_needs_date">Asigna una fecha para añadir recordatorios</string>
+    <string name="quick_add_reminder">Avisar</string>
+    <string name="perm_notifications_title">Las notificaciones están desactivadas</string>
+    <string name="perm_notifications_body">Sin ellas no recibirás los recordatorios.</string>
+    <string name="perm_notifications_action">Permitir</string>
+    <string name="perm_exact_title">Los avisos pueden llegar con unos minutos de retraso</string>
+    <string name="perm_exact_body">Activa «Alarmas y recordatorios» para que lleguen a la hora exacta.</string>
+    <string name="perm_exact_action">Activar</string>
+    <string name="task_editor_title">Editar tarea</string>
+    <string name="task_title_label">Título</string>
+    <string name="task_subtasks">Subtareas</string>
+
+    <string name="channel_habits">Recordatorios de hábitos</string>
+    <string name="channel_habits_desc">Avisos a la hora que elijas para cada hábito</string>
+    <string name="channel_tasks">Recordatorios de tareas</string>
+    <string name="channel_tasks_desc">Avisos de las tareas con fecha</string>
+    <string name="notif_habit_text">Es un buen momento para tu hábito</string>
+    <plurals name="notif_habit_streak">
+        <item quantity="one">Llevas %d día de racha. ¡No la rompas!</item>
+        <item quantity="other">Llevas %d días de racha. ¡No la rompas!</item>
+    </plurals>
+    <string name="notif_task_text">Tienes esta tarea pendiente</string>
+    <string name="notif_action_complete">Completar</string>
+    <string name="notif_action_snooze">Posponer 1 h</string>
+
+    <!-- ===================== Fase 4: copias de seguridad ===================== -->
+    <string name="settings_backup">Copia de seguridad y exportación</string>
+    <string name="settings_backup_desc">Guarda, restaura o exporta tus datos</string>
+    <string name="backup_title">Copia de seguridad</string>
+    <string name="backup_export_title">Hacer una copia</string>
+    <string name="backup_export_body">Guarda todos tus hábitos, registros, notas, tareas, recordatorios e hitos en un archivo. Puedes protegerlo con contraseña.</string>
+    <string name="backup_to_drive">Subir a Google Drive</string>
+    <string name="backup_to_email">Enviar por correo</string>
+    <string name="backup_to_device">Guardar en el dispositivo</string>
+    <string name="backup_import_title">Restaurar una copia</string>
+    <string name="backup_import_body">Sustituye TODOS los datos actuales por los de una copia. Antes de confirmar verás qué se va a reemplazar.</string>
+    <string name="backup_import_action">Elegir archivo de copia</string>
+    <string name="backup_csv_title">Exportar datos (CSV)</string>
+    <string name="backup_csv_body">Un ZIP con hojas de cálculo: hábitos y sus estadísticas, registros con notas, tareas, subtareas, recordatorios, hitos y evolución mensual. Se abre directamente en Excel o Google Sheets.</string>
+    <string name="backup_manual_note">La app no hace copias automáticas. Te recomendamos guardar una de vez en cuando, sobre todo antes de cambiar de móvil o reinstalar la app.</string>
+    <string name="backup_password_title">¿Proteger con contraseña?</string>
+    <string name="backup_password_body">Es opcional. Si la pones, la necesitarás para restaurar la copia y no se puede recuperar si la olvidas.</string>
+    <string name="backup_password_label">Contraseña</string>
+    <string name="backup_password_repeat">Repite la contraseña</string>
+    <string name="backup_password_mismatch">Las contraseñas no coinciden</string>
+    <string name="backup_export_without_password">Continuar sin contraseña</string>
+    <string name="backup_export_with_password">Proteger y continuar</string>
+    <string name="backup_encrypted_title">Copia protegida</string>
+    <string name="backup_encrypted_body">Esta copia está protegida con contraseña.</string>
+    <string name="backup_wrong_password">Contraseña incorrecta</string>
+    <string name="backup_replace_title">Se reemplazarán todos tus datos</string>
+    <string name="backup_replace_body">Al restaurar, todo lo que tienes ahora en la app se borrará y se sustituirá por el contenido de la copia. Esta acción no se puede deshacer.</string>
+    <string name="backup_replace_current">Datos actuales que se perderán: %1$d hábitos, %2$d registros y %3$d tareas.</string>
+    <string name="backup_replace_incoming">Contenido de la copia: %1$d hábitos, %2$d registros y %3$d tareas.</string>
+    <string name="backup_replace_date">Copia creada el %1$s</string>
+    <string name="backup_replace_tip">Si no estás seguro, cancela y haz antes una copia de tus datos actuales.</string>
+    <string name="backup_replace_confirm">Reemplazar mis datos</string>
+    <string name="backup_saved">Archivo guardado</string>
+    <string name="backup_imported">Copia restaurada: %1$d hábitos y %2$d registros</string>
+    <string name="backup_invalid">El archivo no es una copia válida de Constancia</string>
+    <string name="backup_newer">La copia es de una versión más nueva de la app. Actualiza Constancia para restaurarla.</string>
+    <string name="backup_error">No se pudo completar la operación</string>
+    <string name="backup_email_subject">Copia de seguridad de Constancia</string>
+
+    <!-- ===================== Fase 4: widget ===================== -->
+    <string name="widget_name">Racha de Constancia</string>
+    <string name="widget_description">Tu racha de días cumpliendo todo, bien a la vista</string>
+    <plurals name="widget_streak_days">
+        <item quantity="one">día de racha</item>
+        <item quantity="other">días de racha</item>
+    </plurals>
+    <string name="widget_safe_title">¡Racha a salvo!</string>
+    <string name="widget_safe_body">Hoy has subido la roca hasta arriba. Mañana, otra vez.</string>
+    <string name="widget_risk_title">¡No sueltes la roca!</string>
+    <plurals name="widget_risk_body">
+        <item quantity="one">Te falta %d hábito para mantener tu racha. Toca para entrar.</item>
+        <item quantity="other">Te faltan %d hábitos para mantener tu racha. Toca para entrar.</item>
+    </plurals>
+    <string name="widget_start_title">Empieza tu racha hoy</string>
+    <plurals name="widget_start_body">
+        <item quantity="one">Completa %d hábito y da el primer paso.</item>
+        <item quantity="other">Completa tus %d hábitos y da el primer paso.</item>
+    </plurals>
+    <string name="widget_rest_title">Día de descanso</string>
+    <string name="widget_rest_body">Hoy no tienes nada programado. Tu racha sigue intacta.</string>
+    <string name="widget_empty_title">Crea tu primer hábito</string>
+    <string name="widget_empty_body">Toca para empezar a subir la cuesta.</string>
+
+    <!-- ===================== Fase 4: accesibilidad ===================== -->
+    <string name="a11y_toggle_habit">marcar o desmarcar</string>
+    <string name="a11y_more_options">añadir nota o justificar</string>
+    <string name="a11y_done">cumplido</string>
+    <string name="a11y_justified">justificado</string>
+    <string name="a11y_pending">pendiente</string>
+    <string name="a11y_missed">no cumplido</string>
+    <string name="a11y_strength">Fuerza: %1$d de 100</string>
+    <string name="a11y_heatmap_year">Mapa de calor del último año: %1$d días con actividad</string>
+    <string name="a11y_heatmap_habit">Últimos 6 meses: %1$d días cumplidos</string>
+</resources>

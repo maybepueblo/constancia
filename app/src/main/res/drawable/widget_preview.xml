@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vista previa en el selector de widgets: fondo de racha con Sísifo. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/widget_bg_safe" />
+    <item android:drawable="@drawable/ic_sisyphus" android:gravity="center" android:width="96dp" android:height="96dp" />
+</layer-list>

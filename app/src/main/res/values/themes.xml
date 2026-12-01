@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema de ventana mínimo: Compose (Material 3) pinta todo lo demás. -->
+    <style name="Theme.Constancia" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+
+    <!-- Pantalla de arranque (API de SplashScreen, compatible con Android 8+). -->
+    <style name="Theme.Constancia.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Constancia</item>
+    </style>
+</resources>
