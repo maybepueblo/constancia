@@ -6,12 +6,16 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.constancia.app.domain.model.ColorZone
+import com.constancia.app.domain.model.ThemeColors
 import com.constancia.app.domain.model.ThemeMode
+import com.constancia.app.domain.model.ThemePreset
 import com.constancia.app.domain.model.UserPreferences
 import com.constancia.app.domain.repository.UserPreferencesRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 import javax.inject.Inject
@@ -24,7 +28,8 @@ class UserPreferencesRepositoryImpl @Inject constructor(
 
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
-        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        val THEME_PRESET = stringPreferencesKey("theme_preset")
+        val THEME_COLORS = stringPreferencesKey("theme_colors")
         val AUTO_RESCHEDULE = booleanPreferencesKey("auto_reschedule_default")
     }
 
@@ -36,7 +41,10 @@ class UserPreferencesRepositoryImpl @Inject constructor(
                 themeMode = prefs[Keys.THEME_MODE]
                     ?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } }
                     ?: defaults.themeMode,
-                dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: defaults.dynamicColor,
+                themePreset = prefs[Keys.THEME_PRESET]
+                    ?.let { name -> ThemePreset.entries.firstOrNull { it.name == name } }
+                    ?: defaults.themePreset,
+                customColors = prefs[Keys.THEME_COLORS]?.let(::decodeColors) ?: defaults.customColors,
                 autoRescheduleByDefault = prefs[Keys.AUTO_RESCHEDULE] ?: defaults.autoRescheduleByDefault,
             )
         }
@@ -46,9 +54,33 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         dataStore.edit { it[Keys.THEME_MODE] = mode.name }
     }
 
-    override suspend fun setDynamicColor(enabled: Boolean) {
-        dataStore.edit { it[Keys.DYNAMIC_COLOR] = enabled }
+    override suspend fun setThemePreset(preset: ThemePreset) {
+        dataStore.edit { it[Keys.THEME_PRESET] = preset.name }
     }
+
+    override suspend fun setZoneColor(zone: ColorZone, argb: Int) {
+        val current = preferences.first()
+        setCustomTheme(current.editableColors.with(zone, argb))
+    }
+
+    override suspend fun setCustomTheme(colors: ThemeColors) {
+        dataStore.edit {
+            it[Keys.THEME_COLORS] = encodeColors(colors)
+            it[Keys.THEME_PRESET] = ThemePreset.CUSTOM.name
+        }
+    }
+
+    override suspend fun resetTheme() {
+        dataStore.edit {
+            it[Keys.THEME_PRESET] = ThemePreset.DEFAULT.name
+            it.remove(Keys.THEME_COLORS)
+        }
+    }
+
+    private fun encodeColors(colors: ThemeColors): String = colors.toList().joinToString(",") { it.toString() }
+
+    private fun decodeColors(raw: String): ThemeColors? =
+        raw.split(",").mapNotNull { it.trim().toIntOrNull() }.let(ThemeColors::fromList)
 
     override suspend fun setAutoRescheduleByDefault(enabled: Boolean) {
         dataStore.edit { it[Keys.AUTO_RESCHEDULE] = enabled }

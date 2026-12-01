@@ -116,8 +116,11 @@ data class MilestoneDto(
 @Serializable
 data class PreferencesDto(
     val themeMode: String = "SYSTEM",
-    val dynamicColor: Boolean = true,
+    /** Solo para copias antiguas (antes de los temas). */
+    val dynamicColor: Boolean = false,
     val autoRescheduleByDefault: Boolean = true,
+    val themePreset: String? = null,
+    val themeColors: List<Int>? = null,
 )
 
 // ------------------------------------------------------------------ Entidad -> DTO

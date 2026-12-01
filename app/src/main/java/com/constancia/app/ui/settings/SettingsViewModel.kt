@@ -2,7 +2,9 @@ package com.constancia.app.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.constancia.app.domain.model.ColorZone
 import com.constancia.app.domain.model.ThemeMode
+import com.constancia.app.domain.model.ThemePreset
 import com.constancia.app.domain.model.UserPreferences
 import com.constancia.app.domain.usecase.settings.ObservePreferencesUseCase
 import com.constancia.app.domain.usecase.settings.UpdatePreferencesUseCase
@@ -27,8 +29,16 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { updatePreferences.themeMode(mode) }
     }
 
-    fun setDynamicColor(enabled: Boolean) {
-        viewModelScope.launch { updatePreferences.dynamicColor(enabled) }
+    fun setThemePreset(preset: ThemePreset) {
+        viewModelScope.launch { updatePreferences.themePreset(preset) }
+    }
+
+    fun setZoneColor(zone: ColorZone, argb: Int) {
+        viewModelScope.launch { updatePreferences.zoneColor(zone, argb) }
+    }
+
+    fun resetTheme() {
+        viewModelScope.launch { updatePreferences.resetTheme() }
     }
 
     fun setAutoReschedule(enabled: Boolean) {

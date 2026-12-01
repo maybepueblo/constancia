@@ -1,6 +1,5 @@
 package com.constancia.app.ui.settings
 
-import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -35,6 +35,7 @@ import com.constancia.app.domain.model.ThemeMode
 fun SettingsSheet(
     onDismiss: () -> Unit,
     onOpenBackup: () -> Unit,
+    onOpenPersonalization: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val prefs by viewModel.preferences.collectAsStateWithLifecycle()
@@ -70,16 +71,13 @@ fun SettingsSheet(
                 }
             }
             val itemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                ListItem(
-                    colors = itemColors,
-                    headlineContent = { Text(stringResource(R.string.settings_dynamic_color)) },
-                    supportingContent = { Text(stringResource(R.string.settings_dynamic_color_desc)) },
-                    trailingContent = {
-                        Switch(checked = current.dynamicColor, onCheckedChange = viewModel::setDynamicColor)
-                    },
-                )
-            }
+            ListItem(
+                colors = itemColors,
+                leadingContent = { Icon(Icons.Outlined.Palette, contentDescription = null) },
+                headlineContent = { Text(stringResource(R.string.settings_personalization)) },
+                supportingContent = { Text(stringResource(R.string.settings_personalization_desc)) },
+                modifier = Modifier.clickable(onClick = onOpenPersonalization),
+            )
             ListItem(
                 colors = itemColors,
                 headlineContent = { Text(stringResource(R.string.settings_auto_reschedule)) },

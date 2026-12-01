@@ -8,11 +8,11 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.TaskAlt
-import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.TaskAlt
@@ -42,6 +42,7 @@ import com.constancia.app.ui.habit.detail.HabitDetailScreen
 import com.constancia.app.ui.habit.editor.HabitEditorScreen
 import com.constancia.app.ui.habit.list.HabitListScreen
 import com.constancia.app.ui.progress.ProgressScreen
+import com.constancia.app.ui.settings.PersonalizationScreen
 import com.constancia.app.ui.task.TaskListScreen
 import com.constancia.app.ui.today.TodayScreen
 import kotlinx.serialization.Serializable
@@ -60,6 +61,8 @@ import kotlin.reflect.KClass
 
 @Serializable data object BackupRoute
 
+@Serializable data object PersonalizationRoute
+
 enum class TopLevelDestination(
     val route: Any,
     val routeClass: KClass<*>,
@@ -67,7 +70,7 @@ enum class TopLevelDestination(
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
 ) {
-    TODAY(TodayRoute, TodayRoute::class, R.string.nav_today, Icons.Filled.CheckCircle, Icons.Outlined.CheckCircle),
+    TODAY(TodayRoute, TodayRoute::class, R.string.nav_today, Icons.Filled.Home, Icons.Outlined.Home),
     HABITS(HabitsRoute, HabitsRoute::class, R.string.nav_habits, Icons.Filled.Repeat, Icons.Outlined.Repeat),
     TASKS(TasksRoute, TasksRoute::class, R.string.nav_tasks, Icons.Filled.TaskAlt, Icons.Outlined.TaskAlt),
     PROGRESS(ProgressRoute, ProgressRoute::class, R.string.nav_progress, Icons.Filled.Insights, Icons.Outlined.Insights),
@@ -129,8 +132,10 @@ fun ConstanciaRoot() {
                     onOpenHabit = openDetail,
                     onNewHabitFull = { navController.navigate(HabitEditorRoute()) },
                     onOpenBackup = { navController.navigate(BackupRoute) },
+                    onOpenPersonalization = { navController.navigate(PersonalizationRoute) },
                 )
             }
+            composable<PersonalizationRoute> { PersonalizationScreen(onBack = { navController.popBackStack() }) }
             composable<BackupRoute> { BackupScreen(onBack = { navController.popBackStack() }) }
             composable<HabitsRoute> {
                 HabitListScreen(

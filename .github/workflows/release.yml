@@ -24,6 +24,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # El runner de GitHub ya trae el SDK de Android con las licencias aceptadas;
+      # Gradle descarga lo que falte (plataforma 35, build-tools) automáticamente.
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'

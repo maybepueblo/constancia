@@ -189,3 +189,15 @@ Cada fase termina en un build que compila y funciona.
   historiales y redibuja solo si cambia lo que se ve. El cambio de día lo cubre el worker de las 00:05.
 - **Distribución**: GitHub Actions (`.github/workflows/release.yml`) compila, prueba, firma y publica el APK al
   subir una etiqueta `vX.Y.Z`. La firma se lee de variables de entorno o de `keystore.properties`. Guía en `PUBLICAR.md`.
+
+## 7. Versión 1.1
+
+- **Motor de color** (`core/color`, Kotlin puro y testeado). `ThemePalette.build(colores, oscuro)` genera
+  todos los roles de Material 3 a partir de las cinco zonas. Los acentos tienen al menos un contraste de 3:1
+  con el fondo, el texto al menos 4.5:1 y las tarjetas siempre se distinguen del fondo. En modo oscuro, los
+  fondos claros se oscurecen conservando el tono.
+- **Preferencias**: `theme_preset` y `theme_colors` en DataStore. El antiguo interruptor de Material You pasa
+  a ser un tema más. Editar una zona cambia al tema "Personalizado".
+- **Widget**: `WidgetRenderer` dibuja la escena (lienzo de 200×200, escalado) en un Bitmap a la medida exacta
+  (`SizeMode.Exact`, máximo 720 px de lado). `widgetPose()` decide la postura y `ThemePalette.widgetGradient`
+  el degradado por estado. `WidgetSync` también redibuja si cambia el color del widget.

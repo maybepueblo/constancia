@@ -3,7 +3,7 @@
     <string name="app_name">Constancia</string>
 
     <!-- Navegación -->
-    <string name="nav_today">Hoy</string>
+    <string name="nav_today">Inicio</string>
     <string name="nav_habits">Hábitos</string>
     <string name="nav_tasks">Tareas</string>
     <string name="nav_progress">Progreso</string>
@@ -131,8 +131,6 @@
     <string name="theme_system">Sistema</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
-    <string name="settings_dynamic_color">Colores del fondo de pantalla</string>
-    <string name="settings_dynamic_color_desc">Material You (Android 12+)</string>
     <string name="settings_auto_reschedule">Pasar tareas pendientes al día siguiente</string>
     <string name="settings_auto_reschedule_desc">Valor por defecto para las tareas nuevas</string>
 
@@ -291,27 +289,11 @@
 
     <!-- ===================== Fase 4: widget ===================== -->
     <string name="widget_name">Racha de Constancia</string>
-    <string name="widget_description">Tu racha de días cumpliendo todo, bien a la vista</string>
+    <string name="widget_description">Sísifo y tu racha: tócalo para entrar</string>
     <plurals name="widget_streak_days">
         <item quantity="one">día de racha</item>
         <item quantity="other">días de racha</item>
     </plurals>
-    <string name="widget_safe_title">¡Racha a salvo!</string>
-    <string name="widget_safe_body">Hoy has subido la roca hasta arriba. Mañana, otra vez.</string>
-    <string name="widget_risk_title">¡No sueltes la roca!</string>
-    <plurals name="widget_risk_body">
-        <item quantity="one">Te falta %d hábito para mantener tu racha. Toca para entrar.</item>
-        <item quantity="other">Te faltan %d hábitos para mantener tu racha. Toca para entrar.</item>
-    </plurals>
-    <string name="widget_start_title">Empieza tu racha hoy</string>
-    <plurals name="widget_start_body">
-        <item quantity="one">Completa %d hábito y da el primer paso.</item>
-        <item quantity="other">Completa tus %d hábitos y da el primer paso.</item>
-    </plurals>
-    <string name="widget_rest_title">Día de descanso</string>
-    <string name="widget_rest_body">Hoy no tienes nada programado. Tu racha sigue intacta.</string>
-    <string name="widget_empty_title">Crea tu primer hábito</string>
-    <string name="widget_empty_body">Toca para empezar a subir la cuesta.</string>
 
     <!-- ===================== Fase 4: accesibilidad ===================== -->
     <string name="a11y_toggle_habit">marcar o desmarcar</string>
@@ -323,4 +305,42 @@
     <string name="a11y_strength">Fuerza: %1$d de 100</string>
     <string name="a11y_heatmap_year">Mapa de calor del último año: %1$d días con actividad</string>
     <string name="a11y_heatmap_habit">Últimos 6 meses: %1$d días cumplidos</string>
+
+    <!-- ===================== v1.1: personalización ===================== -->
+    <string name="settings_personalization">Personalización</string>
+    <string name="settings_personalization_desc">Temas y colores de la app y del widget</string>
+    <string name="personalization_title">Personalización</string>
+    <string name="personalization_presets">Temas</string>
+    <string name="personalization_zones">Colores</string>
+    <string name="personalization_zones_hint">Toca una zona para elegir su color. El texto se ajusta solo para que siempre se lea, y el modo oscuro se adapta automáticamente.</string>
+    <string name="personalization_reset">Restablecer tema original</string>
+    <string name="personalization_preview">Vista previa</string>
+    <string name="personalization_preview_habit">Leer 20 páginas</string>
+    <string name="personalization_preview_progress">3 de 4 completados</string>
+    <string name="material_you_unavailable">Necesita Android 12 o superior</string>
+    <string name="preset_constancia">Constancia</string>
+    <string name="preset_marmol">Mármol</string>
+    <string name="preset_ocaso">Ocaso</string>
+    <string name="preset_egeo">Egeo</string>
+    <string name="preset_inframundo">Inframundo</string>
+    <string name="preset_material_you">Material You</string>
+    <string name="preset_custom">Personalizado</string>
+    <string name="zone_primary">Color principal</string>
+    <string name="zone_primary_desc">Botones y elementos seleccionados</string>
+    <string name="zone_background">Fondo</string>
+    <string name="zone_background_desc">Fondo de todas las pantallas</string>
+    <string name="zone_cards">Tarjetas</string>
+    <string name="zone_cards_desc">Filas de hábitos, tareas y tarjetas</string>
+    <string name="zone_progress">Rachas y progreso</string>
+    <string name="zone_progress_desc">Barra del día, mapa de calor y evolución</string>
+    <string name="zone_widget">Widget</string>
+    <string name="zone_widget_desc">Color base del widget de racha</string>
+    <string name="color_picker_brightness">Brillo</string>
+    <string name="color_picker_hex">Código de color</string>
+    <string name="color_picker_wheel">Rueda de color</string>
+    <string name="color_picker_before">Antes</string>
+    <string name="color_picker_after">Ahora</string>
+    <string name="a11y_widget_waving">Sin racha activa. Toca para empezar.</string>
+    <string name="a11y_widget_pushing">%1$s, hoy pendiente. Toca para entrar.</string>
+    <string name="a11y_widget_summit">%1$s, hoy completado.</string>
 </resources>

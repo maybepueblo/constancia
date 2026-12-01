@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Vista previa en el selector de widgets: fondo de racha con Sísifo. -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/widget_bg_safe" />
-    <item android:drawable="@drawable/ic_sisyphus" android:gravity="center" android:width="96dp" android:height="96dp" />
-</layer-list>
+<!-- Vista previa del widget en el selector: Sísifo en la cima (tema Ocaso). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <group>
+        <clip-path android:pathData="M34,0 L166,0 A34,34 0 0,1 200,34 L200,166 A34,34 0 0,1 166,200 L34,200 A34,34 0 0,1 0,166 L0,34 A34,34 0 0,1 34,0 Z" />
+        <path android:fillColor="#FFF26A12" android:pathData="M0,0 L200,0 L200,200 L0,200 Z" />
+        <path android:fillColor="#38FFFFFF" android:pathData="M-10,179.50 L130,116.5 L210,116.5 L210,210 L-10,210 Z" />
+        <path android:fillColor="#FFEED9B0" android:pathData="M110,76.5 a40,40 0 1,0 80,0 a40,40 0 1,0 -80,0 Z" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M97,106 L98,80 M98,82 L86,58 M98,84 L110,92 M97,106 L91,134 M97,106 L104,128.2" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M90,67 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 Z" />
+    </group>
+</vector>

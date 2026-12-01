@@ -1,7 +1,10 @@
 package com.constancia.app.domain.repository
 
 import com.constancia.app.domain.model.Habit
+import com.constancia.app.domain.model.ColorZone
 import com.constancia.app.domain.model.HabitLog
+import com.constancia.app.domain.model.ThemeColors
+import com.constancia.app.domain.model.ThemePreset
 import com.constancia.app.domain.model.LogStatus
 import com.constancia.app.domain.model.Milestone
 import com.constancia.app.domain.model.MilestoneType
@@ -80,6 +83,11 @@ interface TaskRepository {
 interface UserPreferencesRepository {
     val preferences: Flow<UserPreferences>
     suspend fun setThemeMode(mode: ThemeMode)
-    suspend fun setDynamicColor(enabled: Boolean)
+    suspend fun setThemePreset(preset: ThemePreset)
+
+    /** Cambia el color de una zona y pasa al tema "Personalizado". */
+    suspend fun setZoneColor(zone: ColorZone, argb: Int)
+    suspend fun setCustomTheme(colors: ThemeColors)
+    suspend fun resetTheme()
     suspend fun setAutoRescheduleByDefault(enabled: Boolean)
 }

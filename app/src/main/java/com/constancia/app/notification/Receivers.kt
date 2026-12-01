@@ -10,6 +10,7 @@ import com.constancia.app.domain.repository.HabitRepository
 import com.constancia.app.domain.repository.ReminderRepository
 import com.constancia.app.domain.repository.ReminderScheduler
 import com.constancia.app.domain.repository.TaskRepository
+import com.constancia.app.domain.repository.UserPreferencesRepository
 import com.constancia.app.domain.stats.HabitStatsCalculator
 import com.constancia.app.domain.usecase.habit.CompleteHabitTodayUseCase
 import com.constancia.app.domain.usecase.reminder.SnoozeReminderUseCase
@@ -33,6 +34,7 @@ interface NotificationEntryPoint {
     fun reminderRepository(): ReminderRepository
     fun habitRepository(): HabitRepository
     fun taskRepository(): TaskRepository
+    fun userPreferencesRepository(): UserPreferencesRepository
     fun scheduler(): ReminderScheduler
     fun notifier(): ReminderNotifier
     fun completeHabitToday(): CompleteHabitTodayUseCase

@@ -13,7 +13,7 @@ App Android nativa (Kotlin + Jetpack Compose + Material 3) para hábitos, tareas
 
 ## Funcionalidades
 
-**Hoy**: tira de fechas para corregir días pasados, barra de progreso animada, check en un toque con
+**Inicio** (antes "Hoy"): tira de fechas para corregir días pasados, barra de progreso animada, check en un toque con
 háptica, "2/3 esta semana" en los hábitos semanales y tareas con prioridad y subtareas. Al tocar una tarea
 se abre su editor. Con pulsación larga sobre un hábito puedes completarlo con una nota, justificar el día
 (máximo 2 al mes), ver sus estadísticas o editarlo.
@@ -42,7 +42,7 @@ y recordatorios. Las tareas vencidas pasan solas a hoy.
 - Mantenimiento diario con WorkManager a las 00:05: pasa las tareas vencidas, evalúa hitos y resincroniza alarmas.
 - Los permisos se piden en contexto, al añadir el primer recordatorio, nunca al arrancar.
 
-**Ajustes**: tema, Material You, reprogramación automática por defecto y copia de seguridad.
+**Ajustes**: modo claro/oscuro, personalización, reprogramación automática por defecto y copia de seguridad.
 
 **Copia de seguridad** (Ajustes → Copia de seguridad):
 - Exportar a Google Drive, por correo o al dispositivo, con contraseña opcional (AES-256-GCM).
@@ -51,9 +51,20 @@ y recordatorios. Las tareas vencidas pasan solas a hoy.
   recordatorios, hitos y evolución mensual, listo para Excel.
 - No hay copias automáticas (`allowBackup=false`), por decisión expresa.
 
-**Widget de racha** al estilo de Duolingo: muestra la racha global (días seguidos cumpliendo todo lo
-programado) con mensaje y colores según el estado (a salvo, en riesgo o por empezar) y la semana de lunes a domingo.
-Al tocarlo se abre la app. Tiene tres tamaños y se actualiza solo.
+**Widget de racha** (v1.1): solo Sísifo y el número de la racha dentro de la roca.
+- **Sin racha:** Sísifo saluda.
+- **Racha en juego** (hoy sin completar): empuja la roca a media cuesta, con colores apagados y un aviso "!".
+- **Hoy completado:** la roca en la cima, con color vivo.
+
+Usa el color de la zona "Widget" de Personalización con variaciones automáticas por estado. Se dibuja como
+una imagen a la medida exacta del widget y al tocarlo abre la app.
+
+**Personalización** (v1.1, Ajustes → Personalización):
+- Temas: Constancia, Mármol, Ocaso, Egeo, Inframundo y Material You.
+- Cinco zonas editables: color principal, fondo, tarjetas, rachas y progreso, y widget.
+- Selector con rueda de color, brillo y código hexadecimal.
+- El texto se calcula para ser siempre legible (contraste WCAG) y el modo oscuro se deriva solo.
+- El tema viaja en la copia de seguridad.
 
 **Accesibilidad**: descripciones para TalkBack (estado de cada hábito, días del calendario, mapas de calor,
 fuerza), encabezados, áreas táctiles de 48 dp, diseño que aguanta letra grande y respeto del ajuste
@@ -64,7 +75,7 @@ temáticos y pantalla de arranque. Hay dos alternativas listas en `res/drawable/
 
 ## Tests
 
-- **Unitarios** (`app/src/test`, 43 tests: los anteriores más copia de seguridad, cifrado, CSV y racha global): rachas (diarias, por días concretos y semanales, con días justificados),
+- **Unitarios** (`app/src/test`, 53 tests: estadísticas, alarmas, copias, cifrado, CSV, racha global, motor de color y postura del widget): rachas (diarias, por días concretos y semanales, con días justificados),
   trayectoria, constancia, fuerza, hitos, mapa de calor, evolución mensual, cálculo de la próxima alarma,
   límite de justificaciones y progreso diario.
 - **Instrumentados** (`app/src/androidTest`): DAOs de Room en memoria.

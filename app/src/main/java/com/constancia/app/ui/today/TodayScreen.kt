@@ -69,6 +69,7 @@ fun TodayScreen(
     onOpenHabit: (habitId: Long) -> Unit,
     onNewHabitFull: () -> Unit,
     onOpenBackup: () -> Unit,
+    onOpenPersonalization: () -> Unit,
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -224,6 +225,10 @@ fun TodayScreen(
             onOpenBackup = {
                 showSettings = false
                 onOpenBackup()
+            },
+            onOpenPersonalization = {
+                showSettings = false
+                onOpenPersonalization()
             },
         )
     }

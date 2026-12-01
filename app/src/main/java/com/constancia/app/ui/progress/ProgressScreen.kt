@@ -64,6 +64,7 @@ import com.constancia.app.ui.components.formatMedium
 import com.constancia.app.ui.components.milestoneLabel
 import com.constancia.app.ui.components.percentText
 import com.constancia.app.ui.components.trajectoryText
+import com.constancia.app.ui.theme.LocalProgressColor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -108,7 +109,7 @@ fun ProgressScreen(
             )
             return@Scaffold
         }
-        val primary = MaterialTheme.colorScheme.primary
+        val primary = LocalProgressColor.current
         val habitsById = summary.habits.associateBy { it.habit.id }
 
         LazyColumn(

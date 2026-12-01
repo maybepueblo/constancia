@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val reduceMotion = remember { isReduceMotionEnabled(this) }
-                ConstanciaTheme(darkTheme = darkTheme, dynamicColor = prefs.dynamicColor) {
+                ConstanciaTheme(darkTheme = darkTheme, themeColors = prefs.themeColors) {
                     CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
                         ConstanciaRoot()
                     }

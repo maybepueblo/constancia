@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.constancia.app.R
+import com.constancia.app.ui.theme.LocalProgressColor
 import kotlin.math.roundToInt
 
 @Composable
@@ -77,6 +78,7 @@ fun DayProgressHeader(
             Spacer(Modifier.height(12.dp))
             LinearProgressIndicator(
                 progress = { animatedProgress },
+                color = LocalProgressColor.current,
                 strokeCap = StrokeCap.Round,
                 modifier = Modifier
                     .fillMaxWidth()

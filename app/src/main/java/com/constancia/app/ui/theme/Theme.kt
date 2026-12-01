@@ -1,6 +1,7 @@
 package com.constancia.app.ui.theme
 
 import android.os.Build
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -8,57 +9,78 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import com.constancia.app.core.color.Palette
+import com.constancia.app.core.color.ThemePalette
+import com.constancia.app.domain.model.ThemeColors
+import com.constancia.app.domain.model.ThemePreset
 
-// Paleta estática (sin Dynamic Color o Android < 12). Semilla: verde azulado.
-private val LightColors = lightColorScheme(
-    primary = Color(0xFF00696B),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFF9CF1F2),
-    onPrimaryContainer = Color(0xFF002020),
-    secondary = Color(0xFF4A6363),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFCCE8E7),
-    onSecondaryContainer = Color(0xFF051F1F),
-    tertiary = Color(0xFF4B607C),
-    onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFD3E4FF),
-    onTertiaryContainer = Color(0xFF041C35),
-    background = Color(0xFFF5FBF8),
-    surface = Color(0xFFF5FBF8),
-)
+/** Color de la zona "Rachas y progreso" (barra del día, mapa de calor y evolución mensual). */
+val LocalProgressColor = staticCompositionLocalOf { Color(0xFF00897B) }
 
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFF80D4D6),
-    onPrimary = Color(0xFF003738),
-    primaryContainer = Color(0xFF004F51),
-    onPrimaryContainer = Color(0xFF9CF1F2),
-    secondary = Color(0xFFB0CCCB),
-    onSecondary = Color(0xFF1B3435),
-    secondaryContainer = Color(0xFF324B4B),
-    onSecondaryContainer = Color(0xFFCCE8E7),
-    tertiary = Color(0xFFB3C8E8),
-    onTertiary = Color(0xFF1C314B),
-    tertiaryContainer = Color(0xFF334863),
-    onTertiaryContainer = Color(0xFFD3E4FF),
-    background = Color(0xFF0E1514),
-    surface = Color(0xFF0E1514),
-)
-
+/**
+ * @param themeColors colores de las cinco zonas; null = Material You (Android 12+). En versiones
+ *  anteriores Material You no existe y se usa el tema Constancia.
+ */
 @Composable
 fun ConstanciaTheme(
     darkTheme: Boolean,
-    dynamicColor: Boolean,
+    themeColors: ThemeColors?,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    val context = LocalContext.current
+    val dynamicAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val (scheme, progress) = remember(themeColors, darkTheme, dynamicAvailable) {
+        if (themeColors == null && dynamicAvailable) {
+            val dynamic = if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            dynamic to dynamic.tertiary
+        } else {
+            val palette = ThemePalette.build(themeColors ?: ThemePreset.DEFAULT.colors!!, darkTheme)
+            palette.toColorScheme(darkTheme) to Color(palette.progress)
         }
-        darkTheme -> DarkColors
-        else -> LightColors
     }
-    MaterialTheme(colorScheme = colorScheme, typography = Typography(), content = content)
+    CompositionLocalProvider(LocalProgressColor provides progress) {
+        MaterialTheme(colorScheme = scheme, typography = Typography(), content = content)
+    }
+}
+
+private fun Palette.toColorScheme(dark: Boolean): ColorScheme {
+    val c = { argb: Int -> Color(argb) }
+    return if (dark) {
+        darkColorScheme(
+            primary = c(primary), onPrimary = c(onPrimary),
+            primaryContainer = c(primaryContainer), onPrimaryContainer = c(onPrimaryContainer),
+            secondary = c(secondary), onSecondary = c(onSecondary),
+            secondaryContainer = c(secondaryContainer), onSecondaryContainer = c(onSecondaryContainer),
+            tertiary = c(tertiary), onTertiary = c(onTertiary),
+            tertiaryContainer = c(tertiaryContainer), onTertiaryContainer = c(onTertiaryContainer),
+            background = c(background), onBackground = c(onBackground),
+            surface = c(background), onSurface = c(onBackground),
+            surfaceVariant = c(surfaceVariant), onSurfaceVariant = c(onSurfaceVariant),
+            surfaceContainerLowest = c(surfaceContainerLowest), surfaceContainerLow = c(surfaceContainerLow),
+            surfaceContainer = c(surfaceContainer), surfaceContainerHigh = c(surfaceContainerHigh),
+            surfaceContainerHighest = c(surfaceContainerHighest),
+            outline = c(outline), outlineVariant = c(outlineVariant),
+        )
+    } else {
+        lightColorScheme(
+            primary = c(primary), onPrimary = c(onPrimary),
+            primaryContainer = c(primaryContainer), onPrimaryContainer = c(onPrimaryContainer),
+            secondary = c(secondary), onSecondary = c(onSecondary),
+            secondaryContainer = c(secondaryContainer), onSecondaryContainer = c(onSecondaryContainer),
+            tertiary = c(tertiary), onTertiary = c(onTertiary),
+            tertiaryContainer = c(tertiaryContainer), onTertiaryContainer = c(onTertiaryContainer),
+            background = c(background), onBackground = c(onBackground),
+            surface = c(background), onSurface = c(onBackground),
+            surfaceVariant = c(surfaceVariant), onSurfaceVariant = c(onSurfaceVariant),
+            surfaceContainerLowest = c(surfaceContainerLowest), surfaceContainerLow = c(surfaceContainerLow),
+            surfaceContainer = c(surfaceContainer), surfaceContainerHigh = c(surfaceContainerHigh),
+            surfaceContainerHighest = c(surfaceContainerHighest),
+            outline = c(outline), outlineVariant = c(outlineVariant),
+        )
+    }
 }

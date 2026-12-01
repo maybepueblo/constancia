@@ -3,7 +3,9 @@ package com.constancia.app.data.backup
 import com.constancia.app.core.time.TimeProvider
 import com.constancia.app.data.local.dao.BackupDao
 import com.constancia.app.data.mapper.toDomain
+import com.constancia.app.domain.model.ThemeColors
 import com.constancia.app.domain.model.ThemeMode
+import com.constancia.app.domain.model.ThemePreset
 import com.constancia.app.domain.repository.BackupInspection
 import com.constancia.app.domain.repository.BackupRepository
 import com.constancia.app.domain.repository.BackupSummary
@@ -40,7 +42,13 @@ class BackupRepositoryImpl @Inject constructor(
             subtasks = dao.subtasks().map { it.toDto() },
             reminders = dao.reminders().map { it.toDto() },
             milestones = dao.milestones().map { it.toDto() },
-            preferences = PreferencesDto(prefs.themeMode.name, prefs.dynamicColor, prefs.autoRescheduleByDefault),
+            preferences = PreferencesDto(
+                themeMode = prefs.themeMode.name,
+                dynamicColor = prefs.dynamicColor,
+                autoRescheduleByDefault = prefs.autoRescheduleByDefault,
+                themePreset = prefs.themePreset.name,
+                themeColors = prefs.customColors.toList(),
+            ),
         )
     }
 
@@ -120,8 +128,17 @@ class BackupRepositoryImpl @Inject constructor(
         }
         file.preferences?.let { p ->
             ThemeMode.entries.firstOrNull { it.name == p.themeMode }?.let { preferences.setThemeMode(it) }
-            preferences.setDynamicColor(p.dynamicColor)
             preferences.setAutoRescheduleByDefault(p.autoRescheduleByDefault)
+            val preset = p.themePreset?.let { name -> ThemePreset.entries.firstOrNull { it.name == name } }
+            val colors = p.themeColors?.let(ThemeColors::fromList)
+            when {
+                preset == ThemePreset.CUSTOM && colors != null -> preferences.setCustomTheme(colors)
+                preset != null && preset != ThemePreset.CUSTOM -> {
+                    if (colors != null) preferences.setCustomTheme(colors) // conserva su personalizado
+                    preferences.setThemePreset(preset)
+                }
+                p.dynamicColor -> preferences.setThemePreset(ThemePreset.MATERIAL_YOU) // copia antigua
+            }
         }
         return ImportResult.Success(file.summary())
     }
