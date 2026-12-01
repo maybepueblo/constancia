@@ -1,15 +1,6 @@
 # Constancia
 
 App Android nativa (Kotlin + Jetpack Compose + Material 3) para hábitos, tareas y constancia.
-**Estado: fases 1, 2, 3 y 4 (partes 1–4) completas.** Para publicarla en GitHub e instalarla en el móvil: [PUBLICAR.md](PUBLICAR.md). Arquitectura, modelo de datos y reglas en [ARQUITECTURA.md](ARQUITECTURA.md).
-
-## Abrir y ejecutar
-
-1. Android Studio Ladybug (2024.2) o posterior, con JDK 17.
-2. *File → Open* → carpeta `constancia`. Android Studio descarga Gradle 8.11.1 según
-   `gradle/wrapper/gradle-wrapper.properties`. No se incluye `gradle-wrapper.jar`: para usar `./gradlew`
-   desde la terminal, ejecuta una vez `gradle wrapper` con un Gradle local.
-3. Ejecuta la configuración `app` en un dispositivo o emulador con Android 8.0 o superior.
 
 ## Funcionalidades
 
@@ -69,9 +60,6 @@ una imagen a la medida exacta del widget y al tocarlo abre la app.
 **Accesibilidad**: descripciones para TalkBack (estado de cada hábito, días del calendario, mapas de calor,
 fuerza), encabezados, áreas táctiles de 48 dp, diseño que aguanta letra grande y respeto del ajuste
 "Quitar animaciones" (sin confeti ni rebotes).
-
-**Identidad**: icono de Sísifo empujando la roca ladera arriba, con versión monocroma para los iconos
-temáticos y pantalla de arranque. Hay dos alternativas listas en `res/drawable/ic_launcher_*_alt_b|c`.
 
 ## Tests
 
