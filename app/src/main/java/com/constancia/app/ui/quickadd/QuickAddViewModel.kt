@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.constancia.app.core.time.TimeProvider
 import com.constancia.app.domain.model.Habit
 import com.constancia.app.domain.model.HabitFrequency
+import com.constancia.app.domain.model.RepeatRule
 import com.constancia.app.domain.model.TaskPriority
 import com.constancia.app.domain.usecase.habit.SaveHabitResult
 import com.constancia.app.domain.usecase.habit.SaveHabitUseCase
@@ -54,10 +55,11 @@ class QuickAddViewModel @Inject constructor(
         priority: TaskPriority,
         subtasks: List<String>,
         reminderTime: LocalTime?,
+        repeat: RepeatRule?,
         onCreated: () -> Unit,
     ) {
         viewModelScope.launch {
-            val result = createTask(title, dueDate, priority, subtasks)
+            val result = createTask(title, dueDate, priority, subtasks, repeat)
             if (result is CreateTaskResult.Success) {
                 if (reminderTime != null && dueDate != null) saveTaskReminders(result.taskId, listOf(reminderTime))
                 onCreated()

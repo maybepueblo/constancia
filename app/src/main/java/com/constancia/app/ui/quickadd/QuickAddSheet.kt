@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -49,6 +51,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.constancia.app.R
+import com.constancia.app.domain.model.RepeatRule
 import com.constancia.app.domain.model.TaskPriority
 import com.constancia.app.ui.components.DatePickerModal
 import com.constancia.app.ui.components.TimePickerModal
@@ -57,6 +60,7 @@ import com.constancia.app.ui.components.formatShort
 import com.constancia.app.ui.components.priorityLabel
 import com.constancia.app.ui.components.rememberHaptics
 import com.constancia.app.ui.components.rememberReminderPermissionState
+import com.constancia.app.ui.task.RepeatPicker
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -86,10 +90,13 @@ fun QuickAddSheet(
     var reminderTime by rememberSaveable { mutableStateOf<LocalTime?>(null) }
     var showTimePicker by remember { mutableStateOf(false) }
     val permissions = rememberReminderPermissionState()
+    var repeat by rememberSaveable { mutableStateOf<RepeatRule?>(null) }
     val focusRequester = remember { FocusRequester() }
 
+    var submitting by remember { mutableStateOf(false) }
     fun submit() {
-        if (text.isBlank()) return
+        if (text.isBlank() || submitting) return // un doble toque no debe crear dos
+        submitting = true
         val finish = {
             haptics.success()
             onCreated(mode)
@@ -99,7 +106,7 @@ fun QuickAddSheet(
             QuickAddMode.HABIT -> viewModel.createHabit(text, finish)
             QuickAddMode.TASK -> {
                 val allSubtasks = subtasks.toList() + listOf(subtaskDraft).filter { it.isNotBlank() }
-                viewModel.createTask(text, dueDate, priority, allSubtasks, reminderTime.takeIf { dueDate != null }, finish)
+                viewModel.createTask(text, dueDate, priority, allSubtasks, reminderTime.takeIf { dueDate != null }, repeat.takeIf { dueDate != null }, finish)
             }
         }
     }
@@ -112,6 +119,7 @@ fun QuickAddSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp),
         ) {
@@ -189,7 +197,10 @@ fun QuickAddSheet(
                         )
                         FilterChip(
                             selected = dueDate == null,
-                            onClick = { dueDate = null },
+                            onClick = {
+                                dueDate = null
+                                repeat = null
+                            },
                             label = { Text(stringResource(R.string.date_none)) },
                         )
                         val custom = dueDate?.takeIf { it != today && it != tomorrow }
@@ -219,6 +230,15 @@ fun QuickAddSheet(
                             },
                         )
                     }
+
+                    // Repetir (sin fecha no hay desde dónde contar: se pone hoy)
+                    RepeatPicker(
+                        selected = repeat,
+                        onSelect = {
+                            repeat = it
+                            if (it != null && dueDate == null) dueDate = today
+                        },
+                    )
 
                     // Prioridad
                     Row(

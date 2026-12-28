@@ -3,7 +3,6 @@ package com.constancia.app.ui.theme
 import android.os.Build
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -21,6 +20,9 @@ import com.constancia.app.domain.model.ThemePreset
 
 /** Color de la zona "Rachas y progreso" (barra del día, mapa de calor y evolución mensual). */
 val LocalProgressColor = staticCompositionLocalOf { Color(0xFF00897B) }
+
+/** Color base de la escena de Sísifo: el de la zona "Widget", para que app y widget vayan a juego. */
+val LocalSceneColor = staticCompositionLocalOf { Color(0xFF00897B) }
 
 /**
  * @param themeColors colores de las cinco zonas; null = Material You (Android 12+). En versiones
@@ -43,8 +45,10 @@ fun ConstanciaTheme(
             palette.toColorScheme(darkTheme) to Color(palette.progress)
         }
     }
-    CompositionLocalProvider(LocalProgressColor provides progress) {
-        MaterialTheme(colorScheme = scheme, typography = Typography(), content = content)
+    val scene = themeColors?.widget?.let { Color(it) }
+        ?: if (dynamicAvailable) scheme.primary else Color(ThemePreset.DEFAULT.colors!!.widget)
+    CompositionLocalProvider(LocalProgressColor provides progress, LocalSceneColor provides scene) {
+        MaterialTheme(colorScheme = scheme, typography = ConstanciaTypography, shapes = ConstanciaShapes, content = content)
     }
 }
 

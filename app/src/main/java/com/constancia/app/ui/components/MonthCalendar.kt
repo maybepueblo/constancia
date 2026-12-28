@@ -56,11 +56,12 @@ fun MonthCalendar(
     onNext: () -> Unit,
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    /** Frecuencia vigente cada día; null = en pausa. */
+    frequencyAt: (LocalDate) -> HabitFrequency? = { habit.frequency },
 ) {
     val color = Color(habit.colorArgb)
     val canGoNext = month.isBefore(YearMonth.from(today))
     val canGoPrev = month.isAfter(YearMonth.from(habit.startDate))
-    val weekly = habit.frequency is HabitFrequency.TimesPerWeek
 
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -105,12 +106,14 @@ fun MonthCalendar(
                     ) {
                         if (dayNumber in 1..month.lengthOfMonth()) {
                             val date = month.atDay(dayNumber)
+                            val frequency = frequencyAt(date)
+                            val weekly = frequency is HabitFrequency.TimesPerWeek
                             CalendarDay(
                                 date = date,
                                 status = statusByDate[date],
                                 isToday = date == today,
                                 inRange = !date.isBefore(habit.startDate) && !date.isAfter(today),
-                                scheduled = weekly || habit.frequency.isScheduledOn(date.dayOfWeek),
+                                scheduled = frequency?.isScheduledOn(date.dayOfWeek) == true,
                                 showMissed = !weekly,
                                 color = color,
                                 onClick = { onDayClick(date) },
@@ -138,10 +141,13 @@ private fun CalendarDay(
     val background = when (status) {
         LogStatus.DONE -> color
         LogStatus.SKIPPED -> colors.surfaceContainerHigh
+        LogStatus.PARTIAL -> color.copy(alpha = 0.3f)
+        LogStatus.RELAPSED -> colors.errorContainer
         null -> Color.Transparent
     }
     val textColor = when {
-        status == LogStatus.DONE -> Color.White
+        status == LogStatus.DONE -> readableOn(color)
+        status == LogStatus.RELAPSED -> colors.onErrorContainer
         !scheduled -> colors.onSurfaceVariant.copy(alpha = 0.6f)
         else -> colors.onSurface
     }
@@ -149,6 +155,8 @@ private fun CalendarDay(
     val stateText = when {
         status == LogStatus.DONE -> stringResource(R.string.a11y_done)
         status == LogStatus.SKIPPED -> stringResource(R.string.a11y_justified)
+        status == LogStatus.PARTIAL -> stringResource(R.string.a11y_partial)
+        status == LogStatus.RELAPSED -> stringResource(R.string.avoid_relapsed)
         missed -> stringResource(R.string.a11y_missed)
         else -> null
     }

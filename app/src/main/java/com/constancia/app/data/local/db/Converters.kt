@@ -2,9 +2,12 @@ package com.constancia.app.data.local.db
 
 import androidx.room.TypeConverter
 import com.constancia.app.core.time.DayOfWeekMask
+import com.constancia.app.domain.model.DayPart
 import com.constancia.app.domain.model.FrequencyType
+import com.constancia.app.domain.model.HabitKind
 import com.constancia.app.domain.model.LogStatus
 import com.constancia.app.domain.model.MilestoneType
+import com.constancia.app.domain.model.RepeatRule
 import com.constancia.app.domain.model.TaskPriority
 import java.time.DayOfWeek
 import java.time.Instant
@@ -71,4 +74,22 @@ class Converters {
 
     @TypeConverter
     fun nameToMilestone(name: String): MilestoneType = MilestoneType.valueOf(name)
+
+    @TypeConverter
+    fun kindToName(kind: HabitKind): String = kind.name
+
+    @TypeConverter
+    fun nameToKind(name: String): HabitKind = HabitKind.valueOf(name)
+
+    @TypeConverter
+    fun dayPartToName(part: DayPart): String = part.name
+
+    @TypeConverter
+    fun nameToDayPart(name: String): DayPart = DayPart.valueOf(name)
+
+    @TypeConverter
+    fun repeatToName(rule: RepeatRule?): String? = rule?.name
+
+    @TypeConverter
+    fun nameToRepeat(name: String?): RepeatRule? = name?.let(RepeatRule::valueOf)
 }

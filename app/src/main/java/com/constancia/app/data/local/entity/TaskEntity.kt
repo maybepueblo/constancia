@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.constancia.app.domain.model.RepeatRule
 import com.constancia.app.domain.model.TaskPriority
 import java.time.Instant
 import java.time.LocalDate
@@ -57,6 +58,18 @@ data class TaskEntity(
 
     @ColumnInfo(name = "updated_at")
     val updatedAt: Instant,
+
+    /** Al completarla se crea la siguiente. null = no se repite. */
+    @ColumnInfo(name = "repeat_rule")
+    val repeatRule: RepeatRule? = null,
+
+    /** Día del mes elegido al principio (para volver al 31 tras un mes corto). */
+    @ColumnInfo(name = "repeat_day")
+    val repeatDay: Int? = null,
+
+    /** Tarea que generó al completarse; evita duplicarla si se desmarca y se vuelve a marcar. */
+    @ColumnInfo(name = "next_task_id")
+    val nextTaskId: Long? = null,
 )
 
 @Entity(

@@ -31,7 +31,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -51,7 +50,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -72,6 +70,7 @@ import com.constancia.app.domain.model.ThemePreset
 import com.constancia.app.domain.stats.WidgetPose
 import com.constancia.app.ui.components.ColorDot
 import com.constancia.app.ui.components.ColorPickerDialog
+import com.constancia.app.ui.components.ProgressBar
 import com.constancia.app.ui.theme.LocalProgressColor
 import com.constancia.app.widget.StreakWidget
 import com.constancia.app.widget.WidgetRenderer
@@ -217,11 +216,9 @@ private fun Preview(widgetColor: Int) {
                 }
             }
             Text(stringResource(R.string.personalization_preview_progress), style = MaterialTheme.typography.bodySmall)
-            LinearProgressIndicator(
+            ProgressBar(
                 progress = { 0.75f },
                 color = LocalProgressColor.current,
-                strokeCap = StrokeCap.Round,
-                modifier = Modifier.fillMaxWidth(),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = {}) { Text(stringResource(R.string.action_save)) }

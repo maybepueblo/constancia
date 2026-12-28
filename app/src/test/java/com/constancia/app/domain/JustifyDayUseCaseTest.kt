@@ -1,27 +1,18 @@
 package com.constancia.app.domain
 
-import com.constancia.app.core.time.TimeProvider
-import com.constancia.app.domain.model.Habit
-import com.constancia.app.domain.model.HabitLog
 import com.constancia.app.domain.model.JustificationPolicy
 import com.constancia.app.domain.model.LogStatus
-import com.constancia.app.domain.repository.HabitRepository
-import com.constancia.app.domain.stats.HabitHistory
 import com.constancia.app.domain.usecase.habit.GetRemainingJustificationsUseCase
 import com.constancia.app.domain.usecase.habit.JustifyDayUseCase
 import com.constancia.app.domain.usecase.habit.JustifyResult
 import com.constancia.app.domain.usecase.habit.RemoveJustificationUseCase
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
+import com.constancia.app.domain.usecase.stats.EvaluateMilestonesUseCase
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
-import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
-import java.time.ZoneOffset
 
 class JustifyDayUseCaseTest {
 
@@ -35,7 +26,13 @@ class JustifyDayUseCaseTest {
     fun setUp() {
         repo = FakeHabitRepository()
         val time = FixedTime(today)
-        justify = JustifyDayUseCase(repo, time, GetRemainingJustificationsUseCase(repo))
+        justify = JustifyDayUseCase(
+            repo,
+            time,
+            GetRemainingJustificationsUseCase(repo),
+            EvaluateMilestonesUseCase(repo, FakeMilestones(), time),
+            FakeScheduler(),
+        )
         remove = RemoveJustificationUseCase(repo)
     }
 
@@ -75,49 +72,17 @@ class JustifyDayUseCaseTest {
     }
 
     @Test
+    fun `se puede anotar el motivo`() = runTest {
+        justify(habitId, today, "gripe")
+        val log = repo.getLog(habitId, today)
+        assertEquals(LogStatus.SKIPPED, log?.status)
+        assertEquals("gripe", log?.note)
+    }
+
+    @Test
     fun `quitar justificacion no borra un dia cumplido`() = runTest {
         repo.setStatus(habitId, today, LogStatus.DONE)
         remove(habitId, today)
         assertEquals(LogStatus.DONE, repo.getLog(habitId, today)?.status)
     }
-}
-
-private class FixedTime(private val day: LocalDate) : TimeProvider {
-    override fun now(): Instant = day.atTime(12, 0).toInstant(ZoneOffset.UTC)
-    override fun zone(): ZoneId = ZoneOffset.UTC
-}
-
-/** Repositorio en memoria: solo implementa lo que usan los casos de uso probados. */
-private class FakeHabitRepository : HabitRepository {
-    private val logs = mutableMapOf<Pair<Long, LocalDate>, HabitLog>()
-
-    override suspend fun getLog(habitId: Long, date: LocalDate) = logs[habitId to date]
-
-    override suspend fun setStatus(habitId: Long, date: LocalDate, status: LogStatus) {
-        logs[habitId to date] = HabitLog(habitId, date, status, logs[habitId to date]?.note)
-    }
-
-    override suspend fun clearLog(habitId: Long, date: LocalDate) {
-        logs.remove(habitId to date)
-    }
-
-    override suspend fun countJustifiedInMonth(habitId: Long, month: YearMonth): Int =
-        logs.values.count { it.habitId == habitId && it.status == LogStatus.SKIPPED && YearMonth.from(it.date) == month }
-
-    override fun observeActiveHabits(): Flow<List<Habit>> = emptyFlow()
-    override fun observeHabitsScheduledOn(date: LocalDate): Flow<List<Habit>> = emptyFlow()
-    override fun observeCategories(): Flow<List<String>> = emptyFlow()
-    override fun observeLogsInRange(from: LocalDate, to: LocalDate): Flow<List<HabitLog>> = emptyFlow()
-    override suspend fun getHabit(id: Long): Habit? = null
-    override suspend fun createHabit(habit: Habit): Long = error("no usado")
-    override suspend fun updateHabit(habit: Habit) = error("no usado")
-    override suspend fun archiveHabit(id: Long) = error("no usado")
-    override suspend fun toggleDone(habitId: Long, date: LocalDate): Boolean = error("no usado")
-    override suspend fun saveNote(habitId: Long, date: LocalDate, note: String?) = error("no usado")
-    override suspend fun restoreHabit(id: Long) = error("no usado")
-    override fun observeArchivedHabits(): Flow<List<Habit>> = emptyFlow()
-    override fun observeHistory(habitId: Long): Flow<HabitHistory?> = emptyFlow()
-    override fun observeActiveHistories(): Flow<List<HabitHistory>> = emptyFlow()
-    override suspend fun getHistory(habitId: Long): HabitHistory? = null
-    override suspend fun getActiveHistories(): List<HabitHistory> = emptyList()
 }

@@ -7,7 +7,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.constancia.app.R
+import com.constancia.app.domain.model.DayPart
+import com.constancia.app.domain.model.Habit
 import com.constancia.app.domain.model.HabitFrequency
+import com.constancia.app.domain.model.HabitKind
+import com.constancia.app.domain.model.RepeatRule
 import com.constancia.app.domain.model.TaskPriority
 import java.time.DayOfWeek
 import java.time.Instant
@@ -71,3 +75,50 @@ fun priorityColor(priority: TaskPriority): Color = when (priority) {
 fun LocalDate.toUtcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
 fun Long.utcMillisToLocalDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
+
+/** "3 de 8 vasos" / "10 de 30 min". */
+@Composable
+@ReadOnlyComposable
+fun amountText(habit: Habit, amount: Int): String =
+    stringResource(R.string.amount_of, amount, habit.targetOrOne, unitText(habit)).trim()
+
+@Composable
+@ReadOnlyComposable
+fun unitText(habit: Habit): String =
+    if (habit.kind == HabitKind.TIME) stringResource(R.string.unit_minutes) else habit.unit.orEmpty()
+
+@Composable
+@ReadOnlyComposable
+fun repeatLabel(rule: RepeatRule?): String = stringResource(
+    when (rule) {
+        null -> R.string.repeat_none
+        RepeatRule.DAILY -> R.string.repeat_daily
+        RepeatRule.WEEKDAYS -> R.string.repeat_weekdays
+        RepeatRule.WEEKLY -> R.string.repeat_weekly
+        RepeatRule.MONTHLY -> R.string.repeat_monthly
+        RepeatRule.YEARLY -> R.string.repeat_yearly
+    },
+)
+
+@Composable
+@ReadOnlyComposable
+fun dayPartLabel(part: DayPart): String = stringResource(
+    when (part) {
+        DayPart.MORNING -> R.string.part_morning
+        DayPart.AFTERNOON -> R.string.part_afternoon
+        DayPart.NIGHT -> R.string.part_night
+        DayPart.ANY -> R.string.part_any
+    },
+)
+
+/** Qué es el hábito en una línea: "8 vasos · Todos los días", "A evitar". */
+@Composable
+@ReadOnlyComposable
+fun habitGoalLabel(habit: Habit): String = when {
+    habit.kind == HabitKind.AVOID -> stringResource(R.string.kind_avoid)
+    habit.hasAmount -> "${habit.targetOrOne} ${unitText(habit)}".trim() + " · " + frequencyLabel(habit.frequency)
+    else -> frequencyLabel(habit.frequency)
+}
+
+/** Cada cuánto se suma con un toque: solo si llegar al objetivo a toques es razonable. */
+val Habit.countsByTap: Boolean get() = kind == HabitKind.COUNT && targetOrOne <= 12

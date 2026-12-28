@@ -4,11 +4,22 @@ import com.constancia.app.domain.model.Habit
 import com.constancia.app.domain.model.HabitFrequency
 import com.constancia.app.domain.model.HabitLog
 import com.constancia.app.domain.model.LogStatus
+import com.constancia.app.domain.model.ScheduleSegment
 import java.time.LocalDate
 import java.time.YearMonth
 
-/** Un hábito con su historial completo. */
-data class HabitHistory(val habit: Habit, val logs: List<HabitLog>)
+/** Un hábito con su historial completo: registros y cambios de frecuencia. */
+data class HabitHistory(
+    val habit: Habit,
+    val logs: List<HabitLog>,
+    val schedule: List<ScheduleSegment> = emptyList(),
+) {
+    fun timeline() = HabitTimeline(habit, schedule)
+
+    /** Estado de cada día ya interpretado según el tipo de hábito. */
+    fun statuses(today: LocalDate): Map<LocalDate, LogStatus> =
+        HabitStatsCalculator.effectiveStatuses(habit, logs, today, schedule)
+}
 
 /** Celda del mapa de calor. level: 0..1; null = sin nada programado ese día. */
 data class HeatCell(val date: LocalDate, val level: Float?, val done: Int)
@@ -22,6 +33,8 @@ data class ProgressSummary(
     val totalCompletions: Int,
     val monthRate: Float?,
     val bestCurrentStreakDays: Int,
+    /** La misma racha que muestra el widget. */
+    val globalStreak: GlobalStreak,
 )
 
 object ProgressCalculator {
@@ -30,7 +43,7 @@ object ProgressCalculator {
     const val MONTHS_OF_EVOLUTION = 6
 
     fun summary(histories: List<HabitHistory>, today: LocalDate): ProgressSummary {
-        val stats = histories.map { HabitStatsCalculator.compute(it.habit, it.logs, today) }
+        val stats = histories.map { HabitStatsCalculator.compute(it, today) }
         val heatFrom = HabitStatsCalculator.weekStart(today).minusWeeks((HEATMAP_WEEKS - 1).toLong())
         val currentMonth = YearMonth.from(today)
         return ProgressSummary(
@@ -40,6 +53,7 @@ object ProgressCalculator {
             totalCompletions = stats.sumOf { it.totalCompletions },
             monthRate = aggregateRatio(histories, currentMonth.atDay(1), currentMonth.atEndOfMonth(), today).value,
             bestCurrentStreakDays = stats.maxOfOrNull { it.streak.currentDays } ?: 0,
+            globalStreak = GlobalStreakCalculator.compute(histories, today),
         )
     }
 
@@ -48,23 +62,24 @@ object ProgressCalculator {
      * como esperados el día en que se hacen (no "manchan" los días de descanso).
      */
     fun globalHeatmap(histories: List<HabitHistory>, from: LocalDate, today: LocalDate): List<HeatCell> {
-        val maps = histories.map { it.habit to it.logs.associate { l -> l.date to l.status } }
+        val maps = histories.map { Triple(it.habit, it.timeline(), it.statuses(today)) }
         val cells = ArrayList<HeatCell>()
         var d = from
         while (!d.isAfter(today)) {
             var done = 0
             var expected = 0
-            for ((habit, byDate) in maps) {
+            for ((habit, timeline, byDate) in maps) {
                 if (d.isBefore(habit.startDate)) continue
                 val status = byDate[d]
-                val weekly = habit.frequency is HabitFrequency.TimesPerWeek
+                val weekly = timeline.frequencyAt(d) is HabitFrequency.TimesPerWeek
                 when {
                     status == LogStatus.DONE -> {
                         done++
                         expected++
                     }
                     status == LogStatus.SKIPPED -> Unit
-                    !weekly && habit.frequency.isScheduledOn(d.dayOfWeek) && d != today -> expected++
+                    status == LogStatus.RELAPSED -> expected++
+                    !weekly && timeline.isScheduledOn(d) && d != today -> expected++
                 }
             }
             val level = if (expected == 0) null else done.toFloat() / expected
@@ -77,8 +92,8 @@ object ProgressCalculator {
     /** Mapa de calor de un hábito: 1 = cumplido, 0.35 = justificado, 0 = no cumplido, null = no programado. */
     fun habitHeatmap(history: HabitHistory, from: LocalDate, today: LocalDate): List<HeatCell> {
         val habit = history.habit
-        val byDate = history.logs.associate { it.date to it.status }
-        val weekly = habit.frequency is HabitFrequency.TimesPerWeek
+        val byDate = history.statuses(today)
+        val timeline = history.timeline()
         val cells = ArrayList<HeatCell>()
         var d = from
         while (!d.isAfter(today)) {
@@ -87,8 +102,9 @@ object ProgressCalculator {
                 d.isBefore(habit.startDate) -> null
                 status == LogStatus.DONE -> 1f
                 status == LogStatus.SKIPPED -> 0.35f
-                weekly -> null
-                !habit.frequency.isScheduledOn(d.dayOfWeek) -> null
+                status == LogStatus.RELAPSED -> 0f
+                timeline.frequencyAt(d) is HabitFrequency.TimesPerWeek -> null
+                !timeline.isScheduledOn(d) -> null
                 d == today -> null
                 else -> 0f
             }
@@ -109,6 +125,6 @@ object ProgressCalculator {
 
     fun aggregateRatio(histories: List<HabitHistory>, from: LocalDate, to: LocalDate, today: LocalDate): Ratio =
         histories.fold(Ratio.ZERO) { acc, h ->
-            acc + HabitStatsCalculator.ratio(h.habit, h.logs.associate { it.date to it.status }, from, to, today)
+            acc + HabitStatsCalculator.ratio(h.habit, h.statuses(today), from, to, today, h.schedule)
         }
 }

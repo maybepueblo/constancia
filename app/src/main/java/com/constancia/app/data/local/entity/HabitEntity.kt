@@ -4,7 +4,9 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.constancia.app.domain.model.DayPart
 import com.constancia.app.domain.model.FrequencyType
+import com.constancia.app.domain.model.HabitKind
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -65,4 +67,16 @@ data class HabitEntity(
 
     @ColumnInfo(name = "updated_at")
     val updatedAt: Instant,
+
+    @ColumnInfo(defaultValue = "CHECK")
+    val kind: HabitKind = HabitKind.CHECK,
+
+    /** Objetivo diario: unidades (COUNT) o minutos (TIME). */
+    @ColumnInfo(name = "target_amount")
+    val targetAmount: Int? = null,
+
+    val unit: String? = null,
+
+    @ColumnInfo(name = "day_part", defaultValue = "ANY")
+    val dayPart: DayPart = DayPart.ANY,
 )

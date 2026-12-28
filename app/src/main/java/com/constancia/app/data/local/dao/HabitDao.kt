@@ -2,96 +2,96 @@ package com.constancia.app.data.local.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import com.constancia.app.data.local.entity.HabitEntity
+import com.constancia.app.data.local.entity.HabitScheduleEntity
 import com.constancia.app.data.local.relation.HabitWithLogs
-import com.constancia.app.data.local.relation.HabitWithMilestones
-import com.constancia.app.data.local.relation.HabitWithReminders
+import com.constancia.app.domain.model.FrequencyType
 import kotlinx.coroutines.flow.Flow
-import java.time.Instant
-import java.time.LocalDate
+import java.time.DayOfWeek
 
 @Dao
-interface HabitDao {
+abstract class HabitDao {
 
     @Insert
-    suspend fun insert(habit: HabitEntity): Long
+    abstract suspend fun insert(habit: HabitEntity): Long
 
     @Update
-    suspend fun update(habit: HabitEntity)
+    abstract suspend fun update(habit: HabitEntity)
 
     @Query("DELETE FROM habits WHERE id = :id")
-    suspend fun deleteById(id: Long)
+    abstract suspend fun deleteById(id: Long)
 
     @Query("SELECT * FROM habits WHERE id = :id")
-    suspend fun getById(id: Long): HabitEntity?
-
-    @Query("SELECT * FROM habits WHERE id = :id")
-    fun observeById(id: Long): Flow<HabitEntity?>
+    abstract suspend fun getById(id: Long): HabitEntity?
 
     @Query("SELECT * FROM habits WHERE archived = 0 ORDER BY sort_order, created_at")
-    fun observeActive(): Flow<List<HabitEntity>>
+    abstract fun observeActive(): Flow<List<HabitEntity>>
 
     @Query("SELECT * FROM habits WHERE archived = 1 ORDER BY archived_at DESC")
-    fun observeArchived(): Flow<List<HabitEntity>>
-
-    /**
-     * Hábitos programados para un día (pantalla Hoy).
-     * - DAILY y TIMES_PER_WEEK aparecen siempre (los semanales muestran "2/3 esta semana").
-     * - SPECIFIC_DAYS solo si el bit del día está activo: dayBit = DayOfWeekMask.bitOf(date.dayOfWeek).
-     */
-    @Query(
-        """
-        SELECT * FROM habits
-        WHERE archived = 0
-          AND start_date <= :date
-          AND (
-                frequency_type IN ('DAILY', 'TIMES_PER_WEEK')
-             OR (frequency_type = 'SPECIFIC_DAYS' AND (days_of_week & :dayBit) != 0)
-          )
-        ORDER BY sort_order, created_at
-        """,
-    )
-    fun observeScheduledOn(date: LocalDate, dayBit: Int): Flow<List<HabitEntity>>
-
-    @Query(
-        """
-        UPDATE habits
-        SET archived = :archived, archived_at = :archivedAt, updated_at = :updatedAt
-        WHERE id = :id
-        """,
-    )
-    suspend fun setArchived(id: Long, archived: Boolean, archivedAt: Instant?, updatedAt: Instant)
+    abstract fun observeArchived(): Flow<List<HabitEntity>>
 
     @Query("UPDATE habits SET sort_order = :sortOrder WHERE id = :id")
-    suspend fun updateSortOrder(id: Long, sortOrder: Int)
+    abstract suspend fun updateSortOrder(id: Long, sortOrder: Int)
 
     @Query("SELECT DISTINCT category FROM habits WHERE category IS NOT NULL AND archived = 0 ORDER BY category")
-    fun observeCategories(): Flow<List<String>>
+    abstract fun observeCategories(): Flow<List<String>>
 
     @Transaction
     @Query("SELECT * FROM habits WHERE id = :id")
-    fun observeWithLogs(id: Long): Flow<HabitWithLogs?>
+    abstract fun observeWithLogs(id: Long): Flow<HabitWithLogs?>
 
     @Transaction
     @Query("SELECT * FROM habits WHERE archived = 0 ORDER BY sort_order, created_at")
-    fun observeActiveWithLogs(): Flow<List<HabitWithLogs>>
+    abstract fun observeActiveWithLogs(): Flow<List<HabitWithLogs>>
 
     @Transaction
     @Query("SELECT * FROM habits WHERE id = :id")
-    suspend fun getWithReminders(id: Long): HabitWithReminders?
-
-    @Transaction
-    @Query("SELECT * FROM habits WHERE id = :id")
-    suspend fun getWithLogs(id: Long): HabitWithLogs?
+    abstract suspend fun getWithLogs(id: Long): HabitWithLogs?
 
     @Transaction
     @Query("SELECT * FROM habits WHERE archived = 0 ORDER BY sort_order, created_at")
-    suspend fun getActiveWithLogs(): List<HabitWithLogs>
+    abstract suspend fun getActiveWithLogs(): List<HabitWithLogs>
+
+    @Query("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM habits WHERE archived = 0")
+    abstract suspend fun nextSortOrder(): Int
+
+    /** Guarda el orden de la lista en una sola transacción. */
+    @Transaction
+    open suspend fun reorder(idsInOrder: List<Long>) {
+        idsInOrder.forEachIndexed { index, id -> updateSortOrder(id, index) }
+    }
+
+    // ------------------------------------------------------------ Historial de frecuencias
+
+    @Query("SELECT * FROM habit_schedules WHERE habit_id = :habitId ORDER BY effective_from")
+    abstract suspend fun getSchedules(habitId: Long): List<HabitScheduleEntity>
+
+    /** REPLACE sobre (habit_id, effective_from): el último cambio del día es el que vale. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun putSchedules(items: List<HabitScheduleEntity>)
+
+    @Query(
+        """
+        UPDATE habit_schedules
+        SET frequency_type = :type, days_of_week = :days, times_per_week = :times
+        WHERE habit_id = :habitId AND paused = 0
+        """,
+    )
+    abstract suspend fun rewriteSchedules(habitId: Long, type: FrequencyType, days: Set<DayOfWeek>, times: Int?)
 
     @Transaction
-    @Query("SELECT * FROM habits WHERE archived = 0 ORDER BY sort_order, created_at")
-    fun observeActiveWithMilestones(): Flow<List<HabitWithMilestones>>
+    open suspend fun updateWithSchedules(habit: HabitEntity, schedules: List<HabitScheduleEntity>) {
+        update(habit)
+        if (schedules.isNotEmpty()) putSchedules(schedules)
+    }
+
+    @Transaction
+    open suspend fun updateRewritingPast(habit: HabitEntity) {
+        update(habit)
+        rewriteSchedules(habit.id, habit.frequencyType, habit.daysOfWeek, habit.timesPerWeek)
+    }
 }

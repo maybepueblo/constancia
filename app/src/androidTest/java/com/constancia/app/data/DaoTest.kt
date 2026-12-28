@@ -3,12 +3,13 @@ package com.constancia.app.data
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.constancia.app.core.time.DayOfWeekMask
 import com.constancia.app.data.local.db.ConstanciaDatabase
 import com.constancia.app.data.local.entity.HabitEntity
 import com.constancia.app.data.local.entity.TaskEntity
 import com.constancia.app.domain.model.FrequencyType
 import com.constancia.app.domain.model.LogStatus
+import com.constancia.app.domain.model.RepeatRule
+import com.constancia.app.domain.model.TaskPriority
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -56,19 +57,19 @@ class DaoTest {
         val id = insertHabit()
         val dao = db.habitLogDao()
 
-        assertTrue(dao.toggleDone(id, today, now))
-        assertFalse(dao.toggleDone(id, today, now))
+        assertTrue(dao.toggleDone(id, today, now, null))
+        assertFalse(dao.toggleDone(id, today, now, null))
         assertNull(dao.get(id, today))
 
         dao.setStatus(id, today, LogStatus.SKIPPED, now)
-        assertTrue(dao.toggleDone(id, today, now))
+        assertTrue(dao.toggleDone(id, today, now, null))
         assertEquals(LogStatus.DONE, dao.get(id, today)?.status)
     }
 
     @Test
     fun saveNote_crea_registro_cumplido_si_no_existe() = runTest {
         val id = insertHabit()
-        db.habitLogDao().saveNote(id, today, "30 páginas", now)
+        db.habitLogDao().saveNote(id, today, "30 páginas", now, LogStatus.DONE)
         val log = db.habitLogDao().get(id, today)
         assertEquals(LogStatus.DONE, log?.status)
         assertEquals("30 páginas", log?.note)
@@ -82,16 +83,6 @@ class DaoTest {
         dao.setStatus(id, today.minusDays(2), LogStatus.SKIPPED, now)
         dao.setStatus(id, today.minusDays(3), LogStatus.DONE, now)
         assertEquals(2, dao.countSkippedInRange(id, today.withDayOfMonth(1), today))
-    }
-
-    @Test
-    fun observeScheduledOn_filtra_por_dia_de_la_semana() = runTest {
-        insertHabit(FrequencyType.DAILY)
-        insertHabit(FrequencyType.SPECIFIC_DAYS, setOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY))
-        insertHabit(FrequencyType.SPECIFIC_DAYS, setOf(DayOfWeek.FRIDAY))
-
-        val thursday = db.habitDao().observeScheduledOn(today, DayOfWeekMask.bitOf(today.dayOfWeek)).first()
-        assertEquals(2, thursday.size)
     }
 
     @Test
@@ -124,5 +115,25 @@ class DaoTest {
         assertEquals(listOf("Cajas", "Llamar a la agencia"), dao.observeWithSubtasks(id).first()!!.subtasks.map { it.title })
         dao.deleteTask(id)
         assertNull(dao.observeWithSubtasks(id).first())
+    }
+
+    @Test
+    fun editar_la_fecha_reinicia_la_original_y_editar_el_titulo_no() = runTest {
+        val dao = db.taskDao()
+        val id = dao.insertTask(TaskEntity(title = "Alquiler", dueDate = today, createdAt = now, updatedAt = now))
+        dao.reschedule(id, today.plusDays(1), now)
+        dao.updateFields(id, "Pagar alquiler", null, today.plusDays(1), TaskPriority.HIGH, true, RepeatRule.MONTHLY, 31, now)
+        assertEquals(today, dao.getWithSubtasks(id)!!.task.originalDueDate)
+        dao.updateFields(id, "Pagar alquiler", null, today.plusDays(5), TaskPriority.HIGH, true, RepeatRule.MONTHLY, 31, now)
+        assertNull(dao.getWithSubtasks(id)!!.task.originalDueDate)
+    }
+
+    @Test
+    fun diario_junta_notas_con_su_habito() = runTest {
+        val id = insertHabit()
+        db.habitLogDao().saveNote(id, today, "Capítulo 3", now, LogStatus.DONE)
+        db.habitLogDao().setStatus(id, today.minusDays(1), LogStatus.DONE, now)
+        val notes = db.habitLogDao().observeNotes().first()
+        assertEquals(listOf("Capítulo 3" to "Leer"), notes.map { it.note to it.habitName })
     }
 }

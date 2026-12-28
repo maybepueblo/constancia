@@ -82,7 +82,7 @@
     <string name="quick_add_task">Tarea</string>
     <string name="quick_add_habit_placeholder">Nombre del hábito</string>
     <string name="quick_add_task_placeholder">¿Qué tienes que hacer?</string>
-    <string name="quick_add_habit_hint">Se crea como diario desde hoy. Puedes cambiarlo después.</string>
+    <string name="quick_add_habit_hint">Se crea como diario desde hoy. Para cantidad, tiempo o rutinas, usa Más opciones.</string>
     <string name="quick_add_more_options">Más opciones</string>
     <string name="quick_add_subtask_placeholder">Añadir subtarea</string>
     <string name="quick_add_priority">Prioridad</string>
@@ -250,7 +250,6 @@
 
     <!-- ===================== Fase 4: copias de seguridad ===================== -->
     <string name="settings_backup">Copia de seguridad y exportación</string>
-    <string name="settings_backup_desc">Guarda, restaura o exporta tus datos</string>
     <string name="backup_title">Copia de seguridad</string>
     <string name="backup_export_title">Hacer una copia</string>
     <string name="backup_export_body">Guarda todos tus hábitos, registros, notas, tareas, recordatorios e hitos en un archivo. Puedes protegerlo con contraseña.</string>
@@ -334,7 +333,7 @@
     <string name="zone_progress">Rachas y progreso</string>
     <string name="zone_progress_desc">Barra del día, mapa de calor y evolución</string>
     <string name="zone_widget">Widget</string>
-    <string name="zone_widget_desc">Color base del widget de racha</string>
+    <string name="zone_widget_desc">Color base del widget y de la tarjeta de racha</string>
     <string name="color_picker_brightness">Brillo</string>
     <string name="color_picker_hex">Código de color</string>
     <string name="color_picker_wheel">Rueda de color</string>
@@ -343,4 +342,190 @@
     <string name="a11y_widget_waving">Sin racha activa. Toca para empezar.</string>
     <string name="a11y_widget_pushing">%1$s, hoy pendiente. Toca para entrar.</string>
     <string name="a11y_widget_summit">%1$s, hoy completado.</string>
+
+    <!-- ===================== v1.2 ===================== -->
+    <string name="action_undo">Deshacer</string>
+    <string name="action_done">Listo</string>
+    <string name="habit_unmarked_with_note">Hábito desmarcado. Se ha quitado su nota.</string>
+    <string name="streak_safe">Hoy está completo. Racha a salvo.</string>
+    <string name="streak_rest">Hoy no hay nada obligatorio. Tu racha se mantiene.</string>
+    <string name="streak_best">Mejor racha: %1$s</string>
+    <plurals name="streak_at_risk">
+        <item quantity="one">Te falta %d hábito para mantenerla</item>
+        <item quantity="other">Te faltan %d hábitos para mantenerla</item>
+    </plurals>
+    <plurals name="streak_start">
+        <item quantity="one">Completa %d hábito para empezar</item>
+        <item quantity="other">Completa %d hábitos para empezar</item>
+    </plurals>
+    <string name="editor_apply_past">Aplicar también al pasado</string>
+    <string name="editor_apply_past_off">El cambio rige desde hoy. Tus rachas anteriores no cambian.</string>
+    <string name="editor_apply_past_on">Todo el historial se recalculará con la frecuencia nueva.</string>
+    <string name="habits_reorder">Ordenar</string>
+    <string name="habit_move_up">Subir %1$s</string>
+    <string name="habit_move_down">Bajar %1$s</string>
+    <string name="habit_delete_forever">Eliminar %1$s definitivamente</string>
+    <string name="habit_delete_title">¿Eliminar «%1$s»?</string>
+    <string name="habit_delete_body">Se borrarán todos sus registros, notas e hitos. No se puede deshacer. Si solo quieres dejar de verlo, déjalo archivado.</string>
+    <string name="task_notes_label">Notas</string>
+    <string name="backup_last">Última copia: %1$s</string>
+    <string name="backup_never">Aún no has hecho ninguna copia</string>
+    <!-- v1.3: tipos de hábito -->
+    <string name="editor_kind">Tipo</string>
+    <string name="kind_check">Sí o no</string>
+    <string name="kind_count">Cantidad</string>
+    <string name="kind_time">Tiempo</string>
+    <string name="kind_avoid">A evitar</string>
+    <string name="kind_check_help">Se marca en un toque.</string>
+    <string name="kind_count_help">Vas sumando hasta el objetivo: 8 vasos, 20 páginas…</string>
+    <string name="kind_time_help">Con temporizador: al terminar, se marca solo.</string>
+    <string name="kind_avoid_help">Cada día sin caer cuenta. Solo anotas las recaídas.</string>
+    <string name="editor_target">Objetivo al día</string>
+    <string name="editor_target_minutes">Minutos al día</string>
+    <string name="editor_unit">Unidad</string>
+    <string name="editor_unit_placeholder">vasos, páginas…</string>
+    <string name="error_target">Pon un número mayor que cero</string>
+    <string name="editor_day_part">Momento del día</string>
+    <string name="part_morning">Mañana</string>
+    <string name="part_afternoon">Tarde</string>
+    <string name="part_night">Noche</string>
+    <string name="part_any">Cualquiera</string>
+    <string name="amount_of">%1$d de %2$d %3$s</string>
+    <string name="unit_minutes">min</string>
+    <string name="amount_exact">Cantidad exacta</string>
+    <string name="a11y_partial">a medias</string>
+
+    <string name="avoid_relapsed">Recaída</string>
+    <string name="avoid_log_relapse">He recaído este día</string>
+    <string name="avoid_undo_relapse">Quitar la recaída</string>
+    <plurals name="avoid_clean_days">
+        <item quantity="one">%d día limpio</item>
+        <item quantity="other">%d días limpios</item>
+    </plurals>
+    <plurals name="notif_avoid_text">
+        <item quantity="one">Llevas %d día limpio. Sigue así.</item>
+        <item quantity="other">Llevas %d días limpios. Sigue así.</item>
+    </plurals>
+    <string name="calendar_hint_avoid">Toca un día para poner o quitar una recaída.</string>
+
+    <!-- Temporizador -->
+    <string name="timer_start">Iniciar temporizador</string>
+    <string name="timer_pause">Pausar</string>
+    <string name="timer_resume">Seguir</string>
+    <string name="timer_stop">Terminar</string>
+    <string name="timer_running">En marcha</string>
+    <string name="timer_done">¡Tiempo cumplido! Hábito marcado.</string>
+    <plurals name="timer_paused_left">
+        <item quantity="one">En pausa · queda %d minuto</item>
+        <item quantity="other">En pausa · quedan %d minutos</item>
+    </plurals>
+    <string name="channel_timer">Temporizador</string>
+    <string name="channel_timer_desc">Cuenta atrás de los hábitos de tiempo</string>
+
+    <!-- Tareas que se repiten -->
+    <string name="repeat_none">No se repite</string>
+    <string name="repeat_daily">Cada día</string>
+    <string name="repeat_weekdays">De lunes a viernes</string>
+    <string name="repeat_weekly">Cada semana</string>
+    <string name="repeat_monthly">Cada mes</string>
+    <string name="repeat_yearly">Cada año</string>
+
+    <!-- Racha -->
+    <string name="streak_title">Racha: %1$s</string>
+    <string name="streak_relapsed">Hoy ha habido una recaída. Mañana se vuelve a subir.</string>
+    <plurals name="streak_weekly_left">
+        <item quantity="one">Racha a salvo. Te queda %d semanal</item>
+        <item quantity="other">Racha a salvo. Te quedan %d semanales</item>
+    </plurals>
+    <string name="action_share">Compartir</string>
+    <plurals name="share_streak">
+        <item quantity="one">día de constancia</item>
+        <item quantity="other">días de constancia</item>
+    </plurals>
+
+    <!-- Resumen semanal y patrones -->
+    <string name="summary_title">Resumen</string>
+    <string name="summary_this_week">Esta semana</string>
+    <string name="summary_range">%1$s – %2$s</string>
+    <string name="summary_previous_week">Semana anterior</string>
+    <string name="summary_next_week">Semana siguiente</string>
+    <string name="summary_nothing">No había nada programado.</string>
+    <string name="summary_first">Aún no hay una semana anterior con la que comparar.</string>
+    <string name="summary_better">%1$d puntos mejor que la semana anterior.</string>
+    <string name="summary_worse">%1$d puntos por debajo de la semana anterior.</string>
+    <string name="summary_same">Igual que la semana anterior.</string>
+    <string name="summary_best">Lo mejor: %1$s</string>
+    <string name="summary_focus">Para cuidar: %1$s</string>
+    <string name="summary_days_label">Días completos</string>
+    <string name="summary_days_value">%1$d de 7</string>
+    <string name="summary_by_habit">Hábito a hábito</string>
+    <string name="summary_before">antes %1$s</string>
+    <plurals name="summary_complete_days">
+        <item quantity="one">%d día completo.</item>
+        <item quantity="other">%d días completos.</item>
+    </plurals>
+    <string name="summary_notif_title">Tu semana: %1$d %%</string>
+    <string name="channel_summary">Resumen semanal</string>
+    <string name="channel_summary_desc">Los domingos a las 20:00</string>
+    <string name="settings_weekly_summary">Resumen de los domingos</string>
+    <string name="settings_weekly_summary_desc">Un aviso a las 20:00 con cómo ha ido la semana.</string>
+    <string name="patterns_title">Patrones</string>
+    <string name="patterns_empty">Todavía no hay datos suficientes. Con unas semanas más aparecerán aquí las costumbres que se repiten.</string>
+    <string name="patterns_note">Basado en las últimas %1$d semanas. Que dos cosas coincidan no significa que una cause la otra.</string>
+    <string name="pattern_weak_day">Los %1$s te cuestan más: cumples el %2$d %% frente a un %3$d %% de media.</string>
+    <string name="pattern_weak_day_habit">«%1$s» falla más los %2$s: %3$d %% frente a un %4$d %% de media.</string>
+    <string name="pattern_strong_day">Los %1$s son tu mejor día: %2$d %% frente a un %3$d %% de media.</string>
+    <string name="pattern_together">Cuando haces «%1$s», también haces «%2$s» el %3$d %% de las veces. Si no, el %4$d %%.</string>
+    <string name="pattern_trend_up">«%1$s» va a más: del %2$d %% al %3$d %% en el último mes.</string>
+    <string name="pattern_trend_down">«%1$s» va a menos: del %2$d %% al %3$d %% en el último mes.</string>
+
+    <!-- Diario -->
+    <string name="journal_title">Diario</string>
+    <string name="journal_search">Buscar en tus notas</string>
+    <string name="journal_clear">Borrar búsqueda</string>
+    <string name="journal_empty_title">Aún no hay notas</string>
+    <string name="journal_empty_body">Mantén pulsado un hábito en Inicio para escribir la primera.</string>
+    <string name="journal_no_results">Sin resultados</string>
+    <string name="journal_no_results_body">Prueba con otra palabra.</string>
+
+    <!-- La montaña -->
+    <string name="mountain_title">Montaña</string>
+    <string name="mountain_next">Próximo campamento: %1$s. Falta: %2$s.</string>
+    <string name="mountain_summit">Has llegado a la cima. Un año entero.</string>
+    <string name="mountain_camp_reached">Campamento alcanzado</string>
+    <string name="mountain_camp_pending">Campamento por alcanzar</string>
+
+    <!-- Bloqueo -->
+    <string name="lock_title">Constancia está bloqueada</string>
+    <string name="lock_unlock">Desbloquear</string>
+    <string name="lock_prompt">Desbloquear Constancia</string>
+    <string name="settings_lock">Bloquear la app</string>
+    <string name="settings_lock_desc">Pide la huella, la cara o el PIN del móvil al abrirla.</string>
+    <string name="settings_lock_unavailable">Primero pon un PIN o una huella en los ajustes del móvil.</string>
+
+    <!-- Bienvenida -->
+    <string name="onboarding_next">Siguiente</string>
+    <string name="onboarding_skip">Saltar</string>
+    <string name="onboarding_start">Empezar</string>
+    <string name="onboarding_start_empty">Empezar sin hábitos</string>
+    <string name="onboarding_1_title">Este es Sísifo</string>
+    <string name="onboarding_1_body">Su trabajo es subir la roca cada día. El tuyo, cumplir tus hábitos. Todo se queda en tu móvil: sin cuentas y sin conexión.</string>
+    <string name="onboarding_2_title">Día completo, un paso más</string>
+    <string name="onboarding_2_body">Cuando terminas todo lo del día, la roca avanza y tu racha crece. Si un día no puedes de verdad, justifícalo: tienes dos al mes por hábito.</string>
+    <string name="onboarding_3_title">¿Por dónde empiezas?</string>
+    <string name="onboarding_3_body">Elige uno o dos. Es más fácil añadir después que mantener muchos a la vez.</string>
+    <string name="starter_water">Beber agua</string>
+    <string name="starter_water_unit">vasos</string>
+    <string name="starter_meditate">Meditar</string>
+    <string name="starter_exercise">Hacer ejercicio</string>
+    <string name="starter_study">Estudiar</string>
+    <string name="starter_read">Leer</string>
+    <string name="starter_read_unit">páginas</string>
+    <string name="starter_sleep">Acostarme pronto</string>
+    <string name="starter_no_smoking">No fumar</string>
+
+    <!-- Widget de hábitos -->
+    <string name="widget_habits_name">Hábitos de hoy</string>
+    <string name="widget_habits_description">Marca tus hábitos sin abrir la app</string>
+    <string name="widget_habits_empty">Hoy no hay nada que marcar</string>
 </resources>

@@ -7,7 +7,7 @@ import com.constancia.app.data.local.relation.TaskWithSubtasks
 import com.constancia.app.data.mapper.toDomain
 import com.constancia.app.domain.model.NewTask
 import com.constancia.app.domain.model.Task
-import com.constancia.app.domain.model.TaskPriority
+import com.constancia.app.domain.model.TaskEdit
 import com.constancia.app.domain.repository.TaskRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -43,6 +43,8 @@ class TaskRepositoryImpl @Inject constructor(
                 dueDate = task.dueDate,
                 priority = task.priority,
                 autoReschedule = task.autoReschedule,
+                repeatRule = task.repeat.takeIf { task.dueDate != null },
+                repeatDay = task.dueDate?.dayOfMonth.takeIf { task.repeat != null },
                 createdAt = now,
                 updatedAt = now,
             ),
@@ -54,17 +56,31 @@ class TaskRepositoryImpl @Inject constructor(
 
     override fun observeTask(id: Long): Flow<Task?> = taskDao.observeWithSubtasks(id).map { it?.toDomain() }
 
-    override suspend fun updateTask(id: Long, title: String, dueDate: LocalDate?, priority: TaskPriority) =
-        taskDao.updateFields(id, title, dueDate, priority, time.now())
+    override suspend fun updateTask(id: Long, edit: TaskEdit) {
+        val before = taskDao.getWithSubtasks(id)?.task ?: return
+        val repeat = edit.repeat.takeIf { edit.dueDate != null }
+        // El día del mes se fija al elegir la fecha; editar otra cosa en febrero no debe cambiar el 31.
+        val sameSeries = before.repeatRule == repeat && before.dueDate == edit.dueDate
+        taskDao.updateFields(
+            id = id,
+            title = edit.title.trim(),
+            notes = edit.notes?.trim()?.takeIf { it.isNotEmpty() },
+            dueDate = edit.dueDate,
+            priority = edit.priority,
+            autoReschedule = edit.autoReschedule,
+            repeatRule = repeat,
+            repeatDay = if (repeat == null) null else before.repeatDay.takeIf { sameSeries } ?: edit.dueDate?.dayOfMonth,
+            now = time.now(),
+        )
+    }
 
     override suspend fun addSubtask(taskId: Long, title: String) = taskDao.addSubtask(taskId, title)
 
     override suspend fun deleteSubtask(id: Long) = taskDao.deleteSubtask(id)
 
-    override suspend fun setCompleted(id: Long, completed: Boolean) {
-        val now = time.now()
-        taskDao.setCompleted(id = id, completed = completed, completedAt = if (completed) now else null, updatedAt = now)
-    }
+    override suspend fun complete(id: Long): Long? = taskDao.completeAndRepeat(id, time.now(), time.today())
+
+    override suspend fun reopen(id: Long): Long? = taskDao.reopen(id, time.now())
 
     override suspend fun setSubtaskCompleted(id: Long, completed: Boolean) =
         taskDao.setSubtaskCompleted(id, completed)
@@ -75,5 +91,18 @@ class TaskRepositoryImpl @Inject constructor(
     override suspend fun rollOverOverdue(today: LocalDate): Int =
         taskDao.rollOverOverdue(today, time.now())
 
-    override suspend fun deleteTask(id: Long) = taskDao.deleteTask(id)
+    /** Última tarea borrada, por si se pulsa "Deshacer". Solo en memoria. */
+    @Volatile private var lastDeleted: TaskWithSubtasks? = null
+
+    override suspend fun deleteTask(id: Long) {
+        lastDeleted = taskDao.getWithSubtasks(id)
+        taskDao.deleteTask(id)
+    }
+
+    override suspend fun restoreDeletedTask(id: Long): Boolean {
+        val item = lastDeleted?.takeIf { it.task.id == id } ?: return false
+        lastDeleted = null
+        taskDao.restore(item)
+        return true
+    }
 }

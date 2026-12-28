@@ -63,7 +63,7 @@ fun TaskRow(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .animateContentSize()
             .padding(vertical = 4.dp),
@@ -157,6 +157,13 @@ private fun TaskMetaLine(task: Task, today: LocalDate, showDueDate: Boolean) {
             )
             showDueDate && due != null -> Text(
                 text = relativeDayLabel(due, today),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        task.repeat?.let { rule ->
+            Text(
+                text = repeatLabel(rule),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vista previa del widget de hábitos en el selector. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="180dp"
+    android:viewportWidth="240"
+    android:viewportHeight="180">
+    <path android:fillColor="#FFF5FBF8" android:pathData="M24,0 L216,0 A24,24 0 0,1 240,24 L240,156 A24,24 0 0,1 216,180 L24,180 A24,24 0 0,1 0,156 L0,24 A24,24 0 0,1 24,0 Z" />
+    <path android:fillColor="#FF1B2B29" android:pathData="M20,20 h44 a4,4 0 0,1 0,8 h-44 a4,4 0 0,1 0,-8 Z" />
+    <path android:fillColor="#FFE4EFEC" android:pathData="M28,40 h184 a16,16 0 0,1 0,36 h-184 a16,16 0 0,1 0,-36 Z M28,84 h184 a16,16 0 0,1 0,36 h-184 a16,16 0 0,1 0,-36 Z M28,128 h184 a16,16 0 0,1 0,36 h-184 a16,16 0 0,1 0,-36 Z" />
+    <path android:fillColor="#FF5B6B68" android:pathData="M32,55 h70 a3,3 0 0,1 0,6 h-70 a3,3 0 0,1 0,-6 Z M32,99 h92 a3,3 0 0,1 0,6 h-92 a3,3 0 0,1 0,-6 Z M32,143 h56 a3,3 0 0,1 0,6 h-56 a3,3 0 0,1 0,-6 Z" />
+    <path android:fillColor="#FF1E88E5" android:pathData="M190,58 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0 Z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M196,58 l4,4 l7,-8" />
+    <path android:fillColor="#FF00897B" android:pathData="M190,102 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0 Z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M196,102 l4,4 l7,-8" />
+    <path android:strokeColor="#FF7A8A87" android:strokeWidth="2.5" android:pathData="M191,146 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0 Z" />
+</vector>

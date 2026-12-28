@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,12 +21,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -38,7 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.constancia.app.R
+import com.constancia.app.domain.model.HabitKind
+import com.constancia.app.domain.model.LogStatus
 import com.constancia.app.domain.model.MilestoneType
 import com.constancia.app.domain.usecase.stats.HabitDetail
 import com.constancia.app.ui.components.HabitIcons
@@ -53,17 +59,19 @@ import com.constancia.app.ui.components.HeatmapGrid
 import com.constancia.app.ui.components.HeatmapLegend
 import com.constancia.app.ui.components.MilestoneBadge
 import com.constancia.app.ui.components.MonthCalendar
+import com.constancia.app.ui.components.ProgressBar
 import com.constancia.app.ui.components.SectionHeader
 import com.constancia.app.ui.components.StatTile
 import com.constancia.app.ui.components.StrengthRing
 import com.constancia.app.ui.components.daysText
 import com.constancia.app.ui.components.formatFull
-import com.constancia.app.ui.components.frequencyLabel
+import com.constancia.app.ui.components.habitGoalLabel
 import com.constancia.app.ui.components.milestoneLabel
 import com.constancia.app.ui.components.percentText
 import com.constancia.app.ui.components.rememberHaptics
 import com.constancia.app.ui.components.streakCountText
 import com.constancia.app.ui.components.trajectoryText
+import com.constancia.app.ui.share.ShareCard
 import java.time.YearMonth
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,6 +84,20 @@ fun HabitDetailScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val month by viewModel.month.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
+    val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val resources = context.resources
+
+    LaunchedEffect(viewModel) {
+        viewModel.noteRemoved.collect { log ->
+            val result = snackbar.showSnackbar(
+                message = resources.getString(R.string.habit_unmarked_with_note),
+                actionLabel = resources.getString(R.string.action_undo),
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.restore(log)
+        }
+    }
 
     LaunchedEffect(state) {
         if (state is HabitDetailState.NotFound) onBack()
@@ -83,6 +105,7 @@ fun HabitDetailScreen(
 
     val ready = state as? HabitDetailState.Ready
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = {
@@ -98,6 +121,14 @@ fun HabitDetailScreen(
                     }
                 },
                 actions = {
+                    val days = ready?.detail?.stats?.streak?.currentDays ?: 0
+                    if (ready != null && days > 0) {
+                        val text = pluralStringResource(R.plurals.share_streak, days)
+                        val habit = ready.detail.history.habit
+                        IconButton(onClick = { viewModel.share(context, ShareCard(days, text, habit.colorArgb, habit.name)) }) {
+                            Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.action_share))
+                        }
+                    }
                     IconButton(onClick = { onEdit(viewModel.habitId) }) {
                         Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.action_edit))
                     }
@@ -123,7 +154,7 @@ fun HabitDetailScreen(
                 haptics.tick()
                 viewModel.toggleDay(date)
             },
-            today = viewModel.today,
+            today = ready.detail.today,
         )
     }
 }
@@ -141,7 +172,12 @@ private fun DetailContent(
     val habit = detail.history.habit
     val stats = detail.stats
     val color = Color(habit.colorArgb)
-    val statusByDate = remember(detail.history.logs) { detail.history.logs.associate { it.date to it.status } }
+    val timeline = remember(detail.history) { detail.history.timeline() }
+    val statusByDate = remember(detail) {
+        // Los días a medias no cuentan, pero en el calendario se ven.
+        val partial = detail.history.logs.filter { it.status == LogStatus.PARTIAL }.associate { it.date to it.status }
+        partial + detail.history.statuses(today)
+    }
     val notes = remember(detail.history.logs) {
         detail.history.logs.filter { !it.note.isNullOrBlank() }.sortedByDescending { it.date }.take(50)
     }
@@ -173,7 +209,7 @@ private fun DetailContent(
                 Column(Modifier.weight(1f)) {
                     Text(trajectoryText(stats.trajectory), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        listOfNotNull(habit.category, frequencyLabel(habit.frequency)).joinToString(" · "),
+                        listOfNotNull(habit.category, habitGoalLabel(habit)).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -238,7 +274,7 @@ private fun DetailContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(24.dp))
                     .background(MaterialTheme.colorScheme.primaryContainer)
                     .padding(16.dp),
             ) {
@@ -251,12 +287,11 @@ private fun DetailContent(
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
-                    LinearProgressIndicator(
+                    ProgressBar(
                         progress = { stats.nextMilestoneProgress },
-                        strokeCap = StrokeCap.Round,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp),
+                        color = color,
+                        trackColor = MaterialTheme.colorScheme.surface,
+                        thickness = 8.dp,
                     )
                     val left = next.thresholdDays - stats.streak.currentDays
                     Text(
@@ -279,9 +314,10 @@ private fun DetailContent(
                 onPrevious = onPreviousMonth,
                 onNext = onNextMonth,
                 onDayClick = onDayClick,
+                frequencyAt = timeline::frequencyAt,
             )
             Text(
-                stringResource(R.string.calendar_hint),
+                stringResource(if (habit.kind == HabitKind.AVOID) R.string.calendar_hint_avoid else R.string.calendar_hint),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 4.dp),

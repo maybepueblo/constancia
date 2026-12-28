@@ -6,6 +6,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.constancia.app.data.local.entity.HabitEntity
 import com.constancia.app.data.local.entity.HabitLogEntity
+import com.constancia.app.data.local.entity.HabitScheduleEntity
 import com.constancia.app.data.local.entity.MilestoneEntity
 import com.constancia.app.data.local.entity.ReminderEntity
 import com.constancia.app.data.local.entity.SubtaskEntity
@@ -17,6 +18,7 @@ abstract class BackupDao {
 
     @Query("SELECT * FROM habits ORDER BY id") abstract suspend fun habits(): List<HabitEntity>
     @Query("SELECT * FROM habit_logs ORDER BY habit_id, date") abstract suspend fun logs(): List<HabitLogEntity>
+    @Query("SELECT * FROM habit_schedules ORDER BY habit_id, effective_from") abstract suspend fun schedules(): List<HabitScheduleEntity>
     @Query("SELECT * FROM tasks ORDER BY id") abstract suspend fun tasks(): List<TaskEntity>
     @Query("SELECT * FROM subtasks ORDER BY task_id, position") abstract suspend fun subtasks(): List<SubtaskEntity>
     @Query("SELECT * FROM reminders ORDER BY id") abstract suspend fun reminders(): List<ReminderEntity>
@@ -32,6 +34,7 @@ abstract class BackupDao {
 
     @Insert abstract suspend fun insertHabits(items: List<HabitEntity>)
     @Insert abstract suspend fun insertLogs(items: List<HabitLogEntity>)
+    @Insert abstract suspend fun insertSchedules(items: List<HabitScheduleEntity>)
     @Insert abstract suspend fun insertTasks(items: List<TaskEntity>)
     @Insert abstract suspend fun insertSubtasks(items: List<SubtaskEntity>)
     @Insert abstract suspend fun insertReminders(items: List<ReminderEntity>)
@@ -42,6 +45,7 @@ abstract class BackupDao {
     open suspend fun replaceAll(
         habits: List<HabitEntity>,
         logs: List<HabitLogEntity>,
+        schedules: List<HabitScheduleEntity>,
         tasks: List<TaskEntity>,
         subtasks: List<SubtaskEntity>,
         reminders: List<ReminderEntity>,
@@ -51,6 +55,7 @@ abstract class BackupDao {
         clearHabits()
         insertHabits(habits)
         insertLogs(logs)
+        insertSchedules(schedules)
         insertTasks(tasks)
         insertSubtasks(subtasks)
         insertReminders(reminders)

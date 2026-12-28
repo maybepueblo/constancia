@@ -1,5 +1,7 @@
 package com.constancia.app.domain.model
 
+import java.time.LocalDate
+
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 data class UserPreferences(
@@ -9,6 +11,13 @@ data class UserPreferences(
     val customColors: ThemeColors = ThemePreset.DEFAULT.colors!!,
     /** Valor por defecto de `autoReschedule` al crear tareas. */
     val autoRescheduleByDefault: Boolean = true,
+    /** Última copia de seguridad exportada en este móvil; null = ninguna. */
+    val lastBackupOn: LocalDate? = null,
+    /** Aviso del domingo por la tarde con el resumen de la semana. */
+    val weeklySummary: Boolean = true,
+    /** Pedir huella, cara o PIN al abrir la app. */
+    val appLock: Boolean = false,
+    val onboardingDone: Boolean = false,
 ) {
     val dynamicColor: Boolean get() = themePreset == ThemePreset.MATERIAL_YOU
 

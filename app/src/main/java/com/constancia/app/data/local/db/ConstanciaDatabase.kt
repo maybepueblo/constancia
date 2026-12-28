@@ -11,6 +11,7 @@ import com.constancia.app.data.local.dao.ReminderDao
 import com.constancia.app.data.local.dao.TaskDao
 import com.constancia.app.data.local.entity.HabitEntity
 import com.constancia.app.data.local.entity.HabitLogEntity
+import com.constancia.app.data.local.entity.HabitScheduleEntity
 import com.constancia.app.data.local.entity.MilestoneEntity
 import com.constancia.app.data.local.entity.ReminderEntity
 import com.constancia.app.data.local.entity.SubtaskEntity
@@ -25,12 +26,13 @@ import com.constancia.app.data.local.entity.TaskEntity
     entities = [
         HabitEntity::class,
         HabitLogEntity::class,
+        HabitScheduleEntity::class,
         TaskEntity::class,
         SubtaskEntity::class,
         ReminderEntity::class,
         MilestoneEntity::class,
     ],
-    version = 1,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

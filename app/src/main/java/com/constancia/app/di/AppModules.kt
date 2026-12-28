@@ -17,6 +17,8 @@ import com.constancia.app.data.local.dao.ReminderDao
 import com.constancia.app.data.local.dao.TaskDao
 import com.constancia.app.data.local.datastore.UserPreferencesRepositoryImpl
 import com.constancia.app.data.local.db.ConstanciaDatabase
+import com.constancia.app.data.local.db.MIGRATION_1_2
+import com.constancia.app.data.local.db.MIGRATION_2_3
 import com.constancia.app.data.repository.HabitRepositoryImpl
 import com.constancia.app.data.repository.MilestoneRepositoryImpl
 import com.constancia.app.data.repository.ReminderRepositoryImpl
@@ -45,6 +47,7 @@ object DatabaseModule {
     fun provideDatabase(@ApplicationContext context: Context): ConstanciaDatabase =
         Room.databaseBuilder(context, ConstanciaDatabase::class.java, ConstanciaDatabase.NAME)
             // Sin fallbackToDestructiveMigration: el historial del usuario nunca se borra.
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
 
     @Provides fun provideHabitDao(db: ConstanciaDatabase): HabitDao = db.habitDao()

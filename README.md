@@ -1,6 +1,15 @@
 # Constancia
 
 App Android nativa (Kotlin + Jetpack Compose + Material 3) para hábitos, tareas y constancia.
+**Versión 1.3.** Para publicarla en GitHub e instalarla en el móvil: [PUBLICAR.md](PUBLICAR.md). Arquitectura, modelo de datos y reglas en [ARQUITECTURA.md](ARQUITECTURA.md).
+
+## Abrir y ejecutar
+
+1. Android Studio Ladybug (2024.2) o posterior, con JDK 17.
+2. *File → Open* → carpeta `constancia`. Android Studio descarga Gradle 8.11.1 según
+   `gradle/wrapper/gradle-wrapper.properties`. No se incluye `gradle-wrapper.jar`: para usar `./gradlew`
+   desde la terminal, ejecuta una vez `gradle wrapper` con un Gradle local.
+3. Ejecuta la configuración `app` en un dispositivo o emulador con Android 8.0 o superior.
 
 ## Funcionalidades
 
@@ -61,9 +70,38 @@ una imagen a la medida exacta del widget y al tocarlo abre la app.
 fuerza), encabezados, áreas táctiles de 48 dp, diseño que aguanta letra grande y respeto del ajuste
 "Quitar animaciones" (sin confeti ni rebotes).
 
+**Identidad**: icono de Sísifo empujando la roca ladera arriba, con versión monocroma para los iconos
+temáticos y pantalla de arranque.
+
+## Novedades de la v1.3
+
+- **El widget ya no da el día por hecho antes de tiempo.** Hoy está completo solo cuando no queda nada pendiente en
+  Inicio, incluidos los hábitos semanales con el objetivo abierto.
+- **Una semana sin cumplir** en un hábito semanal rompe la racha global al acabar el domingo (salvo la semana en la que se crea).
+- **Tipos de hábito**: sí o no, cantidad (8 vasos), tiempo con **temporizador** y **a evitar** (días limpios y recaídas).
+- **Rutinas**: mañana, tarde, noche o cualquiera. Inicio los agrupa solo si usas alguna.
+- **Tareas que se repiten**: cada día, de lunes a viernes, cada semana, mes o año. Al completar una nace la siguiente.
+- **Resumen semanal** con comparación y **patrones** (día flojo, hábitos que van juntos, tendencias). Aviso opcional los domingos a las 20:00.
+- **Diario** con buscador, **montaña** con un campamento por hito y **tarjeta para compartir** la racha.
+- **Widget de hábitos** para marcarlos sin abrir la app.
+- **Bloqueo** opcional con la huella, la cara o el PIN del móvil, y **bienvenida** con hábitos de ejemplo.
+- **Aspecto**: tarjeta principal con la escena del widget, letra Nunito (licencia OFL en `licenses/`) y nueva figura de Sísifo.
+- Las copias de la v1.3 no se abren en versiones anteriores; al revés, sí.
+
+## Novedades de la v1.2
+
+- **Historial de frecuencias**: cambiar la frecuencia de un hábito rige desde hoy y no toca las rachas anteriores
+  (opcionalmente se puede aplicar al pasado). Archivar y restaurar ya no llena el hueco de fallos.
+- **Racha global dentro de la app** (Inicio y Progreso), la misma que enseña el widget, con la semana en curso.
+- **Deshacer** al borrar una tarea y al desmarcar un hábito que tenía nota.
+- **Hábitos**: ordenar la lista y eliminar definitivamente los archivados.
+- **Tareas**: notas y reprogramación automática por tarea.
+- **Copias**: se muestra la fecha de la última. Las copias de la v1.2 no se abren en versiones anteriores; al revés, sí.
+- **Medianoche**: una alarma propia actualiza widget, tareas e hitos al cambiar el día.
+
 ## Tests
 
-- **Unitarios** (`app/src/test`, 53 tests: estadísticas, alarmas, copias, cifrado, CSV, racha global, motor de color y postura del widget): rachas (diarias, por días concretos y semanales, con días justificados),
+- **Unitarios** (`app/src/test`, 102 tests: hábitos con cantidad y a evitar, tareas repetidas, resumen, patrones, estadísticas, historial de frecuencias, alarmas, copias, cifrado, CSV, racha global, color y widget): rachas (diarias, por días concretos y semanales, con días justificados),
   trayectoria, constancia, fuerza, hitos, mapa de calor, evolución mensual, cálculo de la próxima alarma,
   límite de justificaciones y progreso diario.
 - **Instrumentados** (`app/src/androidTest`): DAOs de Room en memoria.

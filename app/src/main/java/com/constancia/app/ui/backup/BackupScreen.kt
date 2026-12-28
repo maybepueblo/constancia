@@ -58,6 +58,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.constancia.app.R
 import com.constancia.app.domain.repository.BackupSummary
+import com.constancia.app.ui.components.formatMedium
 import java.time.Instant
 import java.time.ZoneId
 
@@ -69,6 +70,7 @@ fun BackupScreen(
 ) {
     val files = viewModel.files
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val lastBackupOn by viewModel.lastBackupOn.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = context.resources
     val snackbar = remember { SnackbarHostState() }
@@ -129,6 +131,11 @@ fun BackupScreen(
                 title = stringResource(R.string.backup_export_title),
                 body = stringResource(R.string.backup_export_body),
             ) {
+                Text(
+                    lastBackupOn?.let { stringResource(R.string.backup_last, it.formatMedium()) }
+                        ?: stringResource(R.string.backup_never),
+                    style = MaterialTheme.typography.labelLarge,
+                )
                 DestinationButtons(enabled = !state.working, onDestination = viewModel::requestBackupExport)
             }
 

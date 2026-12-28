@@ -57,7 +57,7 @@ com.constancia.app
 Reglas de dependencia: `ui → domain ← data`. Los ViewModels solo hablan con casos de uso. Los repositorios
 exponen `Flow` de modelos de dominio, nunca entidades. Hilt une las implementaciones con sus interfaces.
 
-## 2. Modelo de datos (Room v1)
+## 2. Modelo de datos (tal como nació, Room v1; ver los cambios en 8 y 9)
 
 | Tabla | Propósito | Claves e índices |
 |---|---|---|
@@ -201,3 +201,39 @@ Cada fase termina en un build que compila y funciona.
 - **Widget**: `WidgetRenderer` dibuja la escena (lienzo de 200×200, escalado) en un Bitmap a la medida exacta
   (`SizeMode.Exact`, máximo 720 px de lado). `widgetPose()` decide la postura y `ThemePalette.widgetGradient`
   el degradado por estado. `WidgetSync` también redibuja si cambia el color del widget.
+
+## 8. Versión 1.2
+
+- **Base de datos v2** (`MIGRATION_1_2`): añade `habit_schedules` (hábito, desde qué día, frecuencia, en pausa). Solo
+  hay filas si el hábito cambió alguna vez; sin filas, la frecuencia actual vale para todo su pasado.
+- **`HabitTimeline`** dice qué regla regía cada día. La usan rachas, constancia, fuerza, mapas de calor, calendario,
+  la pantalla Inicio y la racha global. La pausa (archivado) cierra la racha, pero no cuenta como fallo.
+- Una semana partida por un cambio exige la parte proporcional del objetivo, redondeada hacia abajo.
+- **Cambio de día**: `TimeProvider.observeToday()` en pantallas abiertas y `MidnightAlarm` con la app cerrada.
+  WorkManager queda como red de seguridad.
+- **Widget**: los datos se observan dentro de `provideContent`, porque Glance no repite `provideGlance` mientras su
+  sesión sigue abierta.
+- **Hilos**: estadísticas, cifrado y JSON se calculan fuera del hilo de la interfaz.
+- **Cifrado**: 600 000 iteraciones de PBKDF2. Las copias antiguas se abren igual, porque el número va en el archivo.
+- **CI** (`.github/workflows/ci.yml`): tests y compilación en cada subida a `main`.
+
+## 9. Versión 1.3
+
+- **Base de datos v3** (`MIGRATION_2_3`): solo columnas nuevas. `habits`: `kind`, `target_amount`, `unit`, `day_part`.
+  `habit_logs`: `amount`. `tasks`: `repeat_rule`, `repeat_day`, `next_task_id`. Copia de seguridad v3.
+- **`LogStatus`** gana `PARTIAL` (a medias) y `RELAPSED` (recaída). Ningún cálculo lee los registros en bruto:
+  `HabitStatsCalculator.effectiveStatuses` (o `HabitHistory.statuses`) los traduce antes. A medias es no cumplido; en lo que
+  se evita, todo día pasado sin recaída es un día cumplido y hoy queda abierto hasta que acaba.
+- **Racha global** (`GlobalStreakCalculator`). Hoy: `COMPLETE` solo si no falta nada de Inicio. Días pasados: los
+  semanales se juzgan por semanas completas (`failedWeekEnds`). `atRisk` distingue "si no lo haces, pierdes la racha" de
+  "queda un semanal con margen".
+- **Tareas repetidas** (`RepeatSchedule`, `TaskDao.completeAndRepeat`): solo hay una instancia abierta por serie. La fecha
+  sale de la original, no de la pospuesta, y `repeat_day` recuerda el 31 tras un mes corto.
+- **Temporizador** (`timer/HabitTimer`): guarda la hora de inicio en DataStore. La cuenta la pinta el sistema en la
+  notificación y una alarma lo termina, así que no hace falta un servicio en primer plano.
+- **Arte** (`core/art`): `SisyphusArt` define las escenas como datos en Kotlin puro y `ArtRenderer` las pinta en
+  cualquier `Canvas` (widget, tarjeta principal, montaña, imagen compartida). Los vectores del icono, de la notificación y
+  de la vista previa salen de esos mismos datos.
+- **Patrones** (`PatternsCalculator`): 12 semanas, mínimos de muestra y diferencias de 20–30 puntos. Con cuatro hábitos
+  al azar, menos de uno de cada diez casos da una pareja falsa (hay un test que lo vigila).
+- **Bloqueo** (`ui/lock/AppLock`): usa la seguridad del móvil, sin claves propias. Vuelve a pedirse tras un minuto fuera.

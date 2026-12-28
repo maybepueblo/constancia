@@ -4,21 +4,29 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.Fastfood
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.LocalFlorist
 import androidx.compose.material.icons.filled.LocalLibrary
+import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.NoDrinks
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.Pool
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SelfImprovement
+import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.SmokeFree
 import androidx.compose.material.icons.filled.Spa
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /** Iconos disponibles para hábitos. La clave es lo que se persiste (estable entre versiones). */
@@ -44,6 +52,14 @@ object HabitIcons {
         "favorite" to Icons.Filled.Favorite,
         "pets" to Icons.Filled.Pets,
         "local_florist" to Icons.Filled.LocalFlorist,
+        "medication" to Icons.Filled.Medication,
+        "cleaning_services" to Icons.Filled.CleaningServices,
+        "translate" to Icons.Filled.Translate,
+        "edit_note" to Icons.Filled.EditNote,
+        "smartphone" to Icons.Filled.Smartphone,
+        "no_drinks" to Icons.Filled.NoDrinks,
+        "fastfood" to Icons.Filled.Fastfood,
+        "wb_sunny" to Icons.Filled.WbSunny,
     )
 
     private val byKey = all.toMap()

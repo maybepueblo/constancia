@@ -3,8 +3,8 @@ package com.constancia.app.notification
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import com.constancia.app.core.time.TimeProvider
-import com.constancia.app.domain.model.HabitFrequency
 import com.constancia.app.domain.model.LogStatus
 import com.constancia.app.domain.repository.HabitRepository
 import com.constancia.app.domain.repository.ReminderRepository
@@ -13,14 +13,19 @@ import com.constancia.app.domain.repository.TaskRepository
 import com.constancia.app.domain.repository.UserPreferencesRepository
 import com.constancia.app.domain.stats.HabitStatsCalculator
 import com.constancia.app.domain.usecase.habit.CompleteHabitTodayUseCase
+import com.constancia.app.domain.usecase.habit.LogAmountUseCase
+import com.constancia.app.domain.usecase.habit.ToggleHabitUseCase
 import com.constancia.app.domain.usecase.reminder.SnoozeReminderUseCase
 import com.constancia.app.domain.usecase.stats.EvaluateMilestonesUseCase
 import com.constancia.app.domain.usecase.task.RollOverOverdueTasksUseCase
 import com.constancia.app.domain.usecase.task.ToggleTaskUseCase
+import com.constancia.app.timer.HabitTimer
+import com.constancia.app.widget.refreshWidgets
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,6 +47,9 @@ interface NotificationEntryPoint {
     fun snoozeReminder(): SnoozeReminderUseCase
     fun rollOverOverdueTasks(): RollOverOverdueTasksUseCase
     fun evaluateMilestones(): EvaluateMilestonesUseCase
+    fun toggleHabit(): ToggleHabitUseCase
+    fun logAmount(): LogAmountUseCase
+    fun habitTimer(): HabitTimer
 }
 
 internal fun Context.notificationEntryPoint(): NotificationEntryPoint =
@@ -55,6 +63,11 @@ internal fun BroadcastReceiver.runAsync(block: suspend () -> Unit) {
     receiverScope.launch {
         try {
             block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Un fallo puntual en segundo plano no debe cerrar la app.
+            Log.e("Constancia", "Error en segundo plano", e)
         } finally {
             pending.finish()
         }
@@ -84,16 +97,12 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 val history = deps.habitRepository().getHistory(habitId) ?: return@let
                 val habit = history.habit
                 if (habit.archived) return@let
-                val byDate = history.logs.associate { it.date to it.status }
-                val alreadyLogged = byDate[today] != null // hecho o justificado
-                val weeklyMet = (habit.frequency as? HabitFrequency.TimesPerWeek)?.let { f ->
-                    val weekStart = HabitStatsCalculator.weekStart(today)
-                    history.logs.count { it.status == LogStatus.DONE && !it.date.isBefore(weekStart) } >= f.times
-                } ?: false
-                if (!alreadyLogged && !weeklyMet) {
-                    val streak = HabitStatsCalculator.streak(habit, byDate, today).currentDays
-                    deps.notifier().notifyHabit(habit, reminderId, streak)
-                }
+                val byDate = history.statuses(today)
+                val status = history.logs.firstOrNull { it.date == today }?.status
+                val streak = HabitStatsCalculator.streak(habit, byDate, today, history.schedule).currentDays
+                val weeklyMet = HabitStatsCalculator.weekGoal(habit, byDate, today, today, history.schedule)?.isMet ?: false
+                val settled = status == LogStatus.DONE || status == LogStatus.SKIPPED || status == LogStatus.RELAPSED
+                if (!settled && !weeklyMet) deps.notifier().notifyHabit(habit, reminderId, streak)
             }
 
             reminder.taskId?.let { taskId ->
@@ -156,9 +165,13 @@ class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in HANDLED_ACTIONS) return
         val deps = context.notificationEntryPoint()
+        MidnightAlarm.schedule(context)
+        WeeklySummaryAlarm.schedule(context)
+        MaintenanceScheduler.enqueue(context)
         runAsync {
             deps.scheduler().rescheduleAll()
-            MaintenanceScheduler.enqueue(context)
+            deps.habitTimer().restore()
+            refreshWidgets(context) // la hora o la zona pueden haber cambiado el día
         }
     }
 

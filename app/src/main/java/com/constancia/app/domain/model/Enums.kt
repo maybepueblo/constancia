@@ -5,7 +5,7 @@ package com.constancia.app.domain.model
  * Las entidades de Room los reutilizan directamente para evitar duplicar tipos:
  * la capa `data` depende de `domain`, nunca al revés.
  *
- * IMPORTANTE: Room persiste FrequencyType, LogStatus y MilestoneType por su `name`.
+ * IMPORTANTE: Room persiste todos estos enums (salvo TaskPriority) por su `name`.
  * No renombres constantes sin una migración (hay queries que usan los literales).
  */
 enum class FrequencyType {
@@ -29,7 +29,32 @@ enum class LogStatus {
      * Es la pieza clave para "no penalizar excesivamente un fallo puntual".
      */
     SKIPPED,
+
+    /** Hábito con cantidad o tiempo empezado sin llegar al objetivo. Cuenta como no cumplido. */
+    PARTIAL,
+
+    /** Recaída en un hábito a evitar. */
+    RELAPSED,
 }
+
+enum class HabitKind {
+    /** Sí o no: hecho en un toque. */
+    CHECK,
+
+    /** Con cantidad: 8 vasos, 20 páginas. Se cumple al llegar al objetivo. */
+    COUNT,
+
+    /** Con tiempo: el objetivo son minutos y se puede cronometrar. */
+    TIME,
+
+    /** A evitar: cada día sin recaída es un día cumplido; solo se anota la recaída. */
+    AVOID,
+}
+
+/** Momento del día, para agrupar Inicio en rutinas. */
+enum class DayPart { MORNING, AFTERNOON, NIGHT, ANY }
+
+enum class RepeatRule { DAILY, WEEKDAYS, WEEKLY, MONTHLY, YEARLY }
 
 /** Se persiste como Int (ver Converters) para poder ordenar por prioridad en SQL. */
 enum class TaskPriority(val level: Int) {

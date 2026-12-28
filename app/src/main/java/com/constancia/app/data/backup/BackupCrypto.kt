@@ -19,7 +19,7 @@ class WrongPasswordException : Exception("Contraseña incorrecta o archivo daña
  */
 object BackupCrypto {
     private val MAGIC = "CSTENC1".toByteArray(Charsets.US_ASCII)
-    private const val ITERATIONS = 120_000
+    private const val ITERATIONS = 600_000
     private const val SALT_BYTES = 16
     private const val IV_BYTES = 12
     private const val KEY_BITS = 256

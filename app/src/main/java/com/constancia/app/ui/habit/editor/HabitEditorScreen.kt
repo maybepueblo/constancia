@@ -47,6 +47,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -63,21 +64,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.constancia.app.R
+import com.constancia.app.domain.model.DayPart
 import com.constancia.app.domain.model.FrequencyType
 import com.constancia.app.domain.model.HabitFrequency
+import com.constancia.app.domain.model.HabitKind
 import com.constancia.app.domain.usecase.habit.HabitValidationError
 import com.constancia.app.ui.components.DatePickerModal
 import com.constancia.app.ui.components.HabitColors
 import com.constancia.app.ui.components.HabitIcons
 import com.constancia.app.ui.components.ReminderPermissionBanner
 import com.constancia.app.ui.components.TimePickerModal
+import com.constancia.app.ui.components.dayPartLabel
 import com.constancia.app.ui.components.formatFull
 import com.constancia.app.ui.components.formatShort
 import com.constancia.app.ui.components.narrowName
+import com.constancia.app.ui.components.readableOn
 import com.constancia.app.ui.components.rememberReminderPermissionState
 import java.time.DayOfWeek
 import java.time.LocalTime
@@ -162,6 +168,85 @@ fun HabitEditorScreen(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth(),
             )
+            EditorSection(stringResource(R.string.editor_kind)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HabitKind.entries.forEach { kind ->
+                        FilterChip(
+                            selected = state.kind == kind,
+                            onClick = { viewModel.onKindChange(kind) },
+                            enabled = state.canPick(kind),
+                            label = {
+                                Text(
+                                    stringResource(
+                                        when (kind) {
+                                            HabitKind.CHECK -> R.string.kind_check
+                                            HabitKind.COUNT -> R.string.kind_count
+                                            HabitKind.TIME -> R.string.kind_time
+                                            HabitKind.AVOID -> R.string.kind_avoid
+                                        },
+                                    ),
+                                )
+                            },
+                        )
+                    }
+                }
+                Text(
+                    stringResource(
+                        when (state.kind) {
+                            HabitKind.CHECK -> R.string.kind_check_help
+                            HabitKind.COUNT -> R.string.kind_count_help
+                            HabitKind.TIME -> R.string.kind_time_help
+                            HabitKind.AVOID -> R.string.kind_avoid_help
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (state.kind == HabitKind.COUNT || state.kind == HabitKind.TIME) {
+                    val missing = state.error == HabitValidationError.TARGET_REQUIRED
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = state.target,
+                            onValueChange = viewModel::onTargetChange,
+                            label = {
+                                Text(
+                                    stringResource(
+                                        if (state.kind == HabitKind.TIME) R.string.editor_target_minutes else R.string.editor_target,
+                                    ),
+                                )
+                            },
+                            singleLine = true,
+                            isError = missing,
+                            supportingText = if (missing) ({ Text(stringResource(R.string.error_target)) }) else null,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (state.kind == HabitKind.COUNT) {
+                            OutlinedTextField(
+                                value = state.unit,
+                                onValueChange = viewModel::onUnitChange,
+                                label = { Text(stringResource(R.string.editor_unit)) },
+                                placeholder = { Text(stringResource(R.string.editor_unit_placeholder)) },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+            }
+
+            EditorSection(stringResource(R.string.editor_day_part)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DayPart.entries.forEach { part ->
+                        FilterChip(
+                            selected = state.dayPart == part,
+                            onClick = { viewModel.onDayPartChange(part) },
+                            label = { Text(dayPartLabel(part)) },
+                        )
+                    }
+                }
+            }
+
             OutlinedTextField(
                 value = state.description,
                 onValueChange = viewModel::onDescriptionChange,
@@ -236,7 +321,7 @@ fun HabitEditorScreen(
                                 .background(Color(argb))
                                 .clickable { viewModel.onColorChange(argb) },
                         ) {
-                            if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White)
+                            if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = readableOn(Color(argb)))
                         }
                     }
                 }
@@ -255,7 +340,8 @@ fun HabitEditorScreen(
                 }
             }
 
-            EditorSection(stringResource(R.string.editor_frequency)) {
+            // Lo que se evita, se evita cada día: no hay frecuencia que elegir.
+            if (state.kind != HabitKind.AVOID) EditorSection(stringResource(R.string.editor_frequency)) {
                 val options = listOf(
                     FrequencyType.DAILY to R.string.editor_freq_daily,
                     FrequencyType.SPECIFIC_DAYS to R.string.editor_freq_days,
@@ -316,6 +402,22 @@ fun HabitEditorScreen(
                             )
                         }
                     }
+                }
+            }
+
+            if (state.frequencyChanged) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.editor_apply_past), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            stringResource(
+                                if (state.applyToPast) R.string.editor_apply_past_on else R.string.editor_apply_past_off,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(checked = state.applyToPast, onCheckedChange = viewModel::onApplyToPastChange)
                 }
             }
 

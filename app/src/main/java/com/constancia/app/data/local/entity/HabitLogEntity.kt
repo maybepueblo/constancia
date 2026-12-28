@@ -50,4 +50,7 @@ data class HabitLogEntity(
     /** Momento real en que se registró (auditoría; puede ser distinto de `date`). */
     @ColumnInfo(name = "logged_at")
     val loggedAt: Instant,
+
+    /** Unidades o minutos hechos (solo hábitos con cantidad o tiempo). */
+    val amount: Int? = null,
 )

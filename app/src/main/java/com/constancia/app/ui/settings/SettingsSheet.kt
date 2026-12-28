@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Palette
@@ -19,16 +21,21 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.constancia.app.R
 import com.constancia.app.domain.model.ThemeMode
+import com.constancia.app.ui.components.formatMedium
+import com.constancia.app.ui.lock.AppLock
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,11 +48,18 @@ fun SettingsSheet(
     val prefs by viewModel.preferences.collectAsStateWithLifecycle()
     val current = prefs ?: return
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    val context = LocalContext.current
+    val lockAvailable = remember { AppLock.isAvailable(context) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp),
         ) {
@@ -88,9 +102,36 @@ fun SettingsSheet(
             )
             ListItem(
                 colors = itemColors,
+                headlineContent = { Text(stringResource(R.string.settings_weekly_summary)) },
+                supportingContent = { Text(stringResource(R.string.settings_weekly_summary_desc)) },
+                trailingContent = {
+                    Switch(checked = current.weeklySummary, onCheckedChange = viewModel::setWeeklySummary)
+                },
+            )
+            ListItem(
+                colors = itemColors,
+                headlineContent = { Text(stringResource(R.string.settings_lock)) },
+                supportingContent = {
+                    Text(stringResource(if (lockAvailable) R.string.settings_lock_desc else R.string.settings_lock_unavailable))
+                },
+                trailingContent = {
+                    Switch(
+                        checked = current.appLock && lockAvailable,
+                        onCheckedChange = viewModel::setAppLock,
+                        enabled = lockAvailable,
+                    )
+                },
+            )
+            ListItem(
+                colors = itemColors,
                 leadingContent = { Icon(Icons.Outlined.Backup, contentDescription = null) },
                 headlineContent = { Text(stringResource(R.string.settings_backup)) },
-                supportingContent = { Text(stringResource(R.string.settings_backup_desc)) },
+                supportingContent = {
+                    Text(
+                        current.lastBackupOn?.let { stringResource(R.string.backup_last, it.formatMedium()) }
+                            ?: stringResource(R.string.backup_never),
+                    )
+                },
                 modifier = Modifier.clickable(onClick = onOpenBackup),
             )
         }

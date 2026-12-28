@@ -14,8 +14,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -34,12 +36,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.constancia.app.R
-import com.constancia.app.core.time.TimeProvider
 import com.constancia.app.domain.model.Task
 import com.constancia.app.domain.model.TaskLists
 import com.constancia.app.domain.usecase.task.DeleteTaskUseCase
+import com.constancia.app.domain.usecase.task.DeletedTask
 import com.constancia.app.domain.usecase.task.ObserveTaskListsUseCase
 import com.constancia.app.domain.usecase.task.RescheduleTaskToTomorrowUseCase
+import com.constancia.app.domain.usecase.task.RestoreTaskUseCase
 import com.constancia.app.domain.usecase.task.ToggleSubtaskUseCase
 import com.constancia.app.domain.usecase.task.ToggleTaskUseCase
 import com.constancia.app.ui.components.EmptyState
@@ -58,22 +61,21 @@ import javax.inject.Inject
 
 @HiltViewModel
 class TaskListViewModel @Inject constructor(
-    time: TimeProvider,
     observeTaskLists: ObserveTaskListsUseCase,
     private val toggleTask: ToggleTaskUseCase,
     private val toggleSubtask: ToggleSubtaskUseCase,
     private val rescheduleToTomorrow: RescheduleTaskToTomorrowUseCase,
     private val deleteTask: DeleteTaskUseCase,
+    private val restoreTask: RestoreTaskUseCase,
 ) : ViewModel() {
-    val today: LocalDate = time.today()
-
     val lists: StateFlow<TaskLists?> =
         observeTaskLists().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun onToggle(id: Long, completed: Boolean) = viewModelScope.launch { toggleTask(id, completed) }
     fun onToggleSubtask(id: Long, completed: Boolean) = viewModelScope.launch { toggleSubtask(id, completed) }
     fun onRescheduleTomorrow(id: Long) = viewModelScope.launch { rescheduleToTomorrow(id) }
-    fun onDelete(id: Long) = viewModelScope.launch { deleteTask(id) }
+    suspend fun delete(id: Long): DeletedTask = deleteTask(id)
+    fun undoDelete(task: DeletedTask) = viewModelScope.launch { restoreTask(task) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -90,6 +92,14 @@ fun TaskListScreen(
     var showQuickAdd by rememberSaveable { mutableStateOf(false) }
     var editingTaskId by rememberSaveable { mutableStateOf<Long?>(null) }
     val onOpenTask: (Long) -> Unit = { editingTaskId = it }
+    val offerUndo: suspend (DeletedTask) -> Unit = { deleted ->
+        val result = snackbarHostState.showSnackbar(
+            message = resources.getString(R.string.task_deleted),
+            actionLabel = resources.getString(R.string.action_undo),
+            duration = SnackbarDuration.Long,
+        )
+        if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete(deleted)
+    }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.tasks_title)) }) },
@@ -117,8 +127,7 @@ fun TaskListScreen(
             viewModel.onToggle(id, completed)
         }
         val onDelete: (Long) -> Unit = { id ->
-            viewModel.onDelete(id)
-            scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.task_deleted)) }
+            scope.launch { offerUndo(viewModel.delete(id)) }
         }
 
         LazyColumn(
@@ -136,7 +145,7 @@ fun TaskListScreen(
                 key = "today",
                 title = R.string.tasks_section_today,
                 tasks = data.todayAndOverdue,
-                today = viewModel.today,
+                today = data.today,
                 showDueDate = false,
                 onToggle = onToggle,
                 onToggleSubtask = { id, c -> viewModel.onToggleSubtask(id, c) },
@@ -148,7 +157,7 @@ fun TaskListScreen(
                 key = "upcoming",
                 title = R.string.tasks_section_upcoming,
                 tasks = data.upcoming,
-                today = viewModel.today,
+                today = data.today,
                 showDueDate = true,
                 onToggle = onToggle,
                 onToggleSubtask = { id, c -> viewModel.onToggleSubtask(id, c) },
@@ -160,7 +169,7 @@ fun TaskListScreen(
                 key = "undated",
                 title = R.string.tasks_section_undated,
                 tasks = data.undated,
-                today = viewModel.today,
+                today = data.today,
                 showDueDate = false,
                 onToggle = onToggle,
                 onToggleSubtask = { id, c -> viewModel.onToggleSubtask(id, c) },
@@ -172,7 +181,11 @@ fun TaskListScreen(
     }
 
     editingTaskId?.let { id ->
-        TaskEditorSheet(taskId = id, onDismiss = { editingTaskId = null })
+        TaskEditorSheet(
+            taskId = id,
+            onDismiss = { editingTaskId = null },
+            onDeleted = { scope.launch { offerUndo(it) } },
+        )
     }
 
     if (showQuickAdd) {

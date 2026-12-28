@@ -1,6 +1,7 @@
 package com.constancia.app.ui.task
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -14,11 +15,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -27,6 +31,7 @@ import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -34,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,13 +55,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.constancia.app.R
 import com.constancia.app.core.time.TimeProvider
+import com.constancia.app.domain.model.RepeatRule
 import com.constancia.app.domain.model.Task
+import com.constancia.app.domain.model.TaskEdit
 import com.constancia.app.domain.model.TaskPriority
 import com.constancia.app.domain.usecase.reminder.ObserveTaskRemindersUseCase
 import com.constancia.app.domain.usecase.reminder.SaveTaskRemindersUseCase
 import com.constancia.app.domain.usecase.task.AddSubtaskUseCase
 import com.constancia.app.domain.usecase.task.DeleteSubtaskUseCase
 import com.constancia.app.domain.usecase.task.DeleteTaskUseCase
+import com.constancia.app.domain.usecase.task.DeletedTask
 import com.constancia.app.domain.usecase.task.ObserveTaskUseCase
 import com.constancia.app.domain.usecase.task.ToggleSubtaskUseCase
 import com.constancia.app.domain.usecase.task.UpdateTaskUseCase
@@ -66,6 +75,7 @@ import com.constancia.app.ui.components.formatMedium
 import com.constancia.app.ui.components.formatShort
 import com.constancia.app.ui.components.priorityLabel
 import com.constancia.app.ui.components.rememberReminderPermissionState
+import com.constancia.app.ui.components.repeatLabel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -84,16 +94,21 @@ import javax.inject.Inject
 data class TaskEditorState(
     val loaded: Boolean = false,
     val title: String = "",
+    val notes: String = "",
+    val autoReschedule: Boolean = true,
     val dueDate: LocalDate? = null,
     val priority: TaskPriority = TaskPriority.MEDIUM,
     val reminderTimes: List<LocalTime> = emptyList(),
+    val repeat: RepeatRule? = null,
     val finished: Boolean = false,
+    /** No nulo si se cerró borrando la tarea (permite deshacer). */
+    val deleted: DeletedTask? = null,
 )
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class TaskEditorViewModel @Inject constructor(
-    time: TimeProvider,
+    private val time: TimeProvider,
     private val observeTask: ObserveTaskUseCase,
     private val observeReminders: ObserveTaskRemindersUseCase,
     private val updateTask: UpdateTaskUseCase,
@@ -104,7 +119,7 @@ class TaskEditorViewModel @Inject constructor(
     private val deleteTask: DeleteTaskUseCase,
 ) : ViewModel() {
 
-    val today: LocalDate = time.today()
+    val today: LocalDate get() = time.today()
     private val taskId = MutableStateFlow<Long?>(null)
 
     /** Subtareas en vivo (se guardan al instante). */
@@ -124,16 +139,39 @@ class TaskEditorViewModel @Inject constructor(
             _state.value = TaskEditorState(
                 loaded = true,
                 title = task.title,
+                notes = task.notes.orEmpty(),
+                autoReschedule = task.autoReschedule,
                 dueDate = task.dueDate,
                 priority = task.priority,
                 reminderTimes = reminders.map { it.time }.sorted(),
+                repeat = task.repeat,
             )
         }
     }
 
+    /**
+     * Olvida la tarea al cerrar. El ViewModel vive tanto como la pantalla: sin esto, al reabrir la
+     * misma tarea seguiría marcada como terminada y el editor se cerraría solo.
+     */
+    fun close() {
+        taskId.value = null
+        _state.value = TaskEditorState()
+    }
+
+    fun onNotesChange(value: String) = _state.update { it.copy(notes = value.take(1_000)) }
+    fun onAutoRescheduleChange(value: Boolean) = _state.update { it.copy(autoReschedule = value) }
     fun onTitleChange(value: String) = _state.update { it.copy(title = value.take(120)) }
     fun onDueDateChange(date: LocalDate?) = _state.update {
-        it.copy(dueDate = date, reminderTimes = if (date == null) emptyList() else it.reminderTimes)
+        it.copy(
+            dueDate = date,
+            reminderTimes = if (date == null) emptyList() else it.reminderTimes,
+            repeat = it.repeat.takeIf { date != null },
+        )
+    }
+
+    /** Repetir necesita un punto de partida: sin fecha, empieza hoy. */
+    fun onRepeatChange(rule: RepeatRule?) = _state.update {
+        it.copy(repeat = rule, dueDate = if (rule != null) it.dueDate ?: today else it.dueDate)
     }
     fun onPriorityChange(priority: TaskPriority) = _state.update { it.copy(priority = priority) }
     fun addReminder(time: LocalTime) = _state.update { it.copy(reminderTimes = (it.reminderTimes + time).distinct().sorted()) }
@@ -156,7 +194,7 @@ class TaskEditorViewModel @Inject constructor(
         val id = taskId.value ?: return
         val s = _state.value
         viewModelScope.launch {
-            if (updateTask(id, s.title, s.dueDate, s.priority)) {
+            if (updateTask(id, TaskEdit(s.title, s.notes, s.dueDate, s.priority, s.autoReschedule, s.repeat))) {
                 saveReminders(id, s.reminderTimes)
                 _state.update { it.copy(finished = true) }
             }
@@ -166,8 +204,8 @@ class TaskEditorViewModel @Inject constructor(
     fun delete() {
         val id = taskId.value ?: return
         viewModelScope.launch {
-            deleteTask(id)
-            _state.update { it.copy(finished = true) }
+            val deleted = deleteTask(id)
+            _state.update { it.copy(finished = true, deleted = deleted) }
         }
     }
 }
@@ -177,6 +215,7 @@ class TaskEditorViewModel @Inject constructor(
 fun TaskEditorSheet(
     taskId: Long,
     onDismiss: () -> Unit,
+    onDeleted: (DeletedTask) -> Unit,
     viewModel: TaskEditorViewModel = hiltViewModel(key = "task-editor-$taskId"),
 ) {
     LaunchedEffect(taskId) { viewModel.load(taskId) }
@@ -188,10 +227,21 @@ fun TaskEditorSheet(
     var subtaskDraft by rememberSaveable { mutableStateOf("") }
     val today = viewModel.today
 
-    LaunchedEffect(state.finished) { if (state.finished) onDismiss() }
+    fun close() {
+        viewModel.close()
+        onDismiss()
+    }
+
+    LaunchedEffect(state.finished) {
+        if (state.finished) {
+            val deleted = state.deleted
+            close()
+            deleted?.let(onDeleted)
+        }
+    }
 
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = ::close,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         if (!state.loaded) return@ModalBottomSheet
@@ -221,6 +271,15 @@ fun TaskEditorSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            OutlinedTextField(
+                value = state.notes,
+                onValueChange = viewModel::onNotesChange,
+                label = { Text(stringResource(R.string.task_notes_label)) },
+                maxLines = 5,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
             // Fecha
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val tomorrow = today.plusDays(1)
@@ -246,6 +305,19 @@ fun TaskEditorSheet(
                     leadingIcon = { Icon(Icons.Outlined.CalendarMonth, contentDescription = null) },
                     label = { Text(custom?.formatMedium() ?: stringResource(R.string.date_pick)) },
                 )
+            }
+
+            RepeatPicker(state.repeat, viewModel::onRepeatChange)
+
+            if (state.dueDate != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.settings_auto_reschedule),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(checked = state.autoReschedule, onCheckedChange = viewModel::onAutoRescheduleChange)
+                }
             }
 
             // Prioridad
@@ -356,5 +428,30 @@ fun TaskEditorSheet(
             onDismiss = { showTimePicker = false },
             onConfirm = viewModel::addReminder,
         )
+    }
+}
+
+/** "Se repite: Cada mes ▾" */
+@Composable
+fun RepeatPicker(selected: RepeatRule?, onSelect: (RepeatRule?) -> Unit, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier) {
+        FilterChip(
+            selected = selected != null,
+            onClick = { open = true },
+            leadingIcon = { Icon(Icons.Filled.Repeat, contentDescription = null) },
+            label = { Text(repeatLabel(selected)) },
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            (listOf<RepeatRule?>(null) + RepeatRule.entries).forEach { rule ->
+                DropdownMenuItem(
+                    text = { Text(repeatLabel(rule)) },
+                    onClick = {
+                        onSelect(rule)
+                        open = false
+                    },
+                )
+            }
+        }
     }
 }

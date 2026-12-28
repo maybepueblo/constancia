@@ -12,15 +12,22 @@ import com.constancia.app.domain.usecase.backup.ExportCsvUseCase
 import com.constancia.app.domain.usecase.backup.GetCurrentDataSummaryUseCase
 import com.constancia.app.domain.usecase.backup.ImportBackupUseCase
 import com.constancia.app.domain.usecase.backup.InspectBackupUseCase
+import com.constancia.app.domain.usecase.settings.ObservePreferencesUseCase
+import com.constancia.app.domain.usecase.settings.UpdatePreferencesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
@@ -64,7 +71,13 @@ class BackupViewModel @Inject constructor(
     private val inspectBackup: InspectBackupUseCase,
     private val importBackup: ImportBackupUseCase,
     private val currentSummary: GetCurrentDataSummaryUseCase,
+    private val updatePreferences: UpdatePreferencesUseCase,
+    observePreferences: ObservePreferencesUseCase,
 ) : ViewModel() {
+
+    val lastBackupOn: StateFlow<LocalDate?> = observePreferences()
+        .map { it.lastBackupOn }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _state = MutableStateFlow(BackupUiState())
     val state: StateFlow<BackupUiState> = _state.asStateFlow()
@@ -74,6 +87,7 @@ class BackupViewModel @Inject constructor(
 
     /** Bytes pendientes de guardar con SAF (el usuario está eligiendo ubicación). */
     private var pendingSave: ByteArray? = null
+    private var pendingSaveIsBackup = false
     private var pendingImport: ByteArray? = null
     private var pendingImportPassword: String? = null
 
@@ -96,31 +110,44 @@ class BackupViewModel @Inject constructor(
         val encrypted = !password.isNullOrEmpty()
         val name = "constancia-copia-${stamp()}.constancia"
         val mime = if (encrypted) "application/octet-stream" else "application/json"
-        perform { deliver(destination, name, mime) { exportBackup(password) } }
+        perform { deliver(destination, name, mime, isBackup = true) { exportBackup(password) } }
     }
 
     fun exportCsvTo(destination: ExportDestination) {
-        perform { deliver(destination, "constancia-datos-${stamp()}.zip", "application/zip") { exportCsv() } }
+        perform { deliver(destination, "constancia-datos-${stamp()}.zip", "application/zip", isBackup = false) { exportCsv() } }
     }
 
-    private suspend fun deliver(destination: ExportDestination, name: String, mime: String, produce: suspend () -> ByteArray) {
+    private suspend fun deliver(
+        destination: ExportDestination,
+        name: String,
+        mime: String,
+        isBackup: Boolean,
+        produce: suspend () -> ByteArray,
+    ) {
         val bytes = produce()
         when (destination) {
             ExportDestination.DEVICE -> {
                 pendingSave = bytes
+                pendingSaveIsBackup = isBackup
                 _events.send(BackupEvent.PickSaveLocation(name, mime))
             }
             ExportDestination.DRIVE -> _events.send(BackupEvent.ShareToDrive(files.prepare(name, mime, bytes)))
             ExportDestination.EMAIL -> _events.send(BackupEvent.ShareByEmail(files.prepare(name, mime, bytes)))
         }
+        // Al compartir no hay forma de saber si se completó: se da por hecha al abrir Drive o el correo.
+        if (isBackup && destination != ExportDestination.DEVICE) updatePreferences.lastBackupOn(time.today())
     }
 
     fun onSaveLocationChosen(uri: Uri?) {
-        val bytes = pendingSave ?: return
+        val bytes = pendingSave
         pendingSave = null
         if (uri == null) return
         perform {
+            // Android puede cerrar la app mientras se elige la carpeta: avisar, no dejar un archivo vacío
+            // haciéndose pasar por una copia.
+            checkNotNull(bytes) { "Exportación perdida" }
             files.writeTo(uri, bytes)
+            if (pendingSaveIsBackup) updatePreferences.lastBackupOn(time.today())
             _events.send(BackupEvent.Saved)
         }
     }
@@ -185,6 +212,8 @@ class BackupViewModel @Inject constructor(
             _state.update { it.copy(working = true) }
             try {
                 block()
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {
                 _events.send(BackupEvent.Error)
             } finally {

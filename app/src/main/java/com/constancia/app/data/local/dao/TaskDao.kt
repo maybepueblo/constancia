@@ -8,6 +8,8 @@ import androidx.room.Update
 import com.constancia.app.data.local.entity.SubtaskEntity
 import com.constancia.app.data.local.entity.TaskEntity
 import com.constancia.app.data.local.relation.TaskWithSubtasks
+import com.constancia.app.domain.model.RepeatRule
+import com.constancia.app.domain.model.RepeatSchedule
 import com.constancia.app.domain.model.TaskPriority
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
@@ -59,8 +61,82 @@ abstract class TaskDao {
     @Query("SELECT * FROM tasks WHERE id = :id")
     abstract suspend fun getWithSubtasks(id: Long): TaskWithSubtasks?
 
-    @Query("UPDATE tasks SET title = :title, due_date = :dueDate, priority = :priority, updated_at = :now WHERE id = :id")
-    abstract suspend fun updateFields(id: Long, title: String, dueDate: LocalDate?, priority: TaskPriority, now: Instant)
+    @Query(
+        """
+        UPDATE tasks
+        SET title = :title, notes = :notes, due_date = :dueDate, priority = :priority,
+            auto_reschedule = :autoReschedule, repeat_rule = :repeatRule, repeat_day = :repeatDay,
+            original_due_date = CASE WHEN due_date IS :dueDate THEN original_due_date ELSE NULL END,
+            updated_at = :now
+        WHERE id = :id
+        """,
+    )
+    abstract suspend fun updateFields(
+        id: Long,
+        title: String,
+        notes: String?,
+        dueDate: LocalDate?,
+        priority: TaskPriority,
+        autoReschedule: Boolean,
+        repeatRule: RepeatRule?,
+        repeatDay: Int?,
+        now: Instant,
+    )
+
+    @Query("UPDATE tasks SET next_task_id = :nextId WHERE id = :id")
+    abstract suspend fun setNextTask(id: Long, nextId: Long?)
+
+    /**
+     * Completa la tarea y, si se repite, crea la siguiente con las subtareas sin marcar.
+     * Devuelve el id de la nueva; null si no había que crearla (o ya existe).
+     */
+    @Transaction
+    open suspend fun completeAndRepeat(id: Long, now: Instant, today: LocalDate): Long? {
+        val item = getWithSubtasks(id) ?: return null
+        if (item.task.completed) return null
+        setCompleted(id, true, now, now)
+        val task = item.task
+        val rule = task.repeatRule ?: return null
+        val base = task.originalDueDate ?: task.dueDate ?: today
+        if (task.nextTaskId?.let { getWithSubtasks(it) } != null) return null
+        val nextId = insertWithSubtasks(
+            task.copy(
+                id = 0,
+                dueDate = RepeatSchedule.next(rule, base, today, task.repeatDay ?: base.dayOfMonth),
+                completed = false,
+                completedAt = null,
+                originalDueDate = null,
+                rescheduleCount = 0,
+                nextTaskId = null,
+                createdAt = now,
+                updatedAt = now,
+            ),
+            item.subtasks.sortedBy { it.position }.map { it.title },
+        )
+        setNextTask(id, nextId)
+        return nextId
+    }
+
+    /** Reabre la tarea. Devuelve el id de la repetición que creó si se ha retirado (nadie la tocó). */
+    @Transaction
+    open suspend fun reopen(id: Long, now: Instant): Long? {
+        val task = getWithSubtasks(id)?.task ?: return null
+        setCompleted(id, false, null, now)
+        val next = task.nextTaskId?.let { getWithSubtasks(it) } ?: return null
+        val untouched = !next.task.completed && next.task.updatedAt == next.task.createdAt &&
+            next.subtasks.none { it.completed }
+        if (!untouched) return null
+        deleteTask(next.task.id)
+        setNextTask(id, null)
+        return next.task.id
+    }
+
+    /** Vuelve a crear una tarea borrada con sus mismos ids. */
+    @Transaction
+    open suspend fun restore(item: TaskWithSubtasks) {
+        insertTask(item.task)
+        if (item.subtasks.isNotEmpty()) insertSubtasks(item.subtasks)
+    }
 
     @Query("SELECT COALESCE(MAX(position), -1) FROM subtasks WHERE task_id = :taskId")
     abstract suspend fun maxSubtaskPosition(taskId: Long): Int

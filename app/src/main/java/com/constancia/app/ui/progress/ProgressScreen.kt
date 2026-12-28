@@ -1,5 +1,6 @@
 package com.constancia.app.ui.progress
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -20,11 +21,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.outlined.CalendarViewWeek
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.Landscape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -38,7 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,11 +57,13 @@ import com.constancia.app.domain.stats.MonthRate
 import com.constancia.app.domain.usecase.stats.ObserveProgressUseCase
 import com.constancia.app.domain.usecase.stats.ProgressData
 import com.constancia.app.ui.components.EmptyState
-import com.constancia.app.ui.components.HabitIcons
+import com.constancia.app.ui.components.HabitIcon
 import com.constancia.app.ui.components.HeatmapGrid
 import com.constancia.app.ui.components.HeatmapLegend
+import com.constancia.app.ui.components.ProgressBar
 import com.constancia.app.ui.components.SectionHeader
 import com.constancia.app.ui.components.StatTile
+import com.constancia.app.ui.components.StreakCard
 import com.constancia.app.ui.components.daysText
 import com.constancia.app.ui.components.formatMedium
 import com.constancia.app.ui.components.milestoneLabel
@@ -83,6 +88,9 @@ class ProgressViewModel @Inject constructor(observeProgress: ObserveProgressUseC
 @Composable
 fun ProgressScreen(
     onOpenHabit: (Long) -> Unit,
+    onOpenMountain: () -> Unit,
+    onOpenInsights: () -> Unit,
+    onOpenJournal: () -> Unit,
     viewModel: ProgressViewModel = hiltViewModel(),
 ) {
     val data by viewModel.data.collectAsStateWithLifecycle()
@@ -123,6 +131,16 @@ fun ProgressScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item(key = "streak") { StreakCard(summary.globalStreak, onClick = onOpenMountain, showBest = true) }
+
+            item(key = "sections") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionCard(Icons.Outlined.CalendarViewWeek, R.string.summary_title, onOpenInsights, Modifier.weight(1f))
+                    SectionCard(Icons.Outlined.Landscape, R.string.mountain_title, onOpenMountain, Modifier.weight(1f))
+                    SectionCard(Icons.Outlined.EditNote, R.string.journal_title, onOpenJournal, Modifier.weight(1f))
+                }
+            }
+
             item(key = "summary") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -209,7 +227,7 @@ private fun MonthlyBars(months: List<MonthRate>, color: Color) {
         modifier = Modifier
             .fillMaxWidth()
             .height(160.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .padding(12.dp),
     ) {
@@ -274,20 +292,12 @@ private fun HabitProgressRow(stats: HabitStats, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .clickable(onClick = onClick)
             .padding(12.dp),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(color.copy(alpha = 0.18f)),
-        ) {
-            Icon(HabitIcons.get(stats.habit.iconKey), contentDescription = null, tint = color)
-        }
+        HabitIcon(stats.habit)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stats.habit.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -298,12 +308,9 @@ private fun HabitProgressRow(stats: HabitStats, onClick: () -> Unit) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            LinearProgressIndicator(
+            ProgressBar(
                 progress = { stats.strength / 100f },
                 color = color,
-                trackColor = color.copy(alpha = 0.15f),
-                strokeCap = StrokeCap.Round,
-                modifier = Modifier.fillMaxWidth(),
             )
         }
         Spacer(Modifier.width(12.dp))
@@ -311,5 +318,27 @@ private fun HabitProgressRow(stats: HabitStats, onClick: () -> Unit) {
             Text(daysText(stats.streak.currentDays), style = MaterialTheme.typography.titleSmall, color = color)
             Text(percentText(stats.monthRate), style = MaterialTheme.typography.labelSmall)
         }
+    }
+}
+
+@Composable
+private fun SectionCard(icon: ImageVector, @StringRes label: Int, onClick: () -> Unit, modifier: Modifier) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.primaryContainer)
+            .clickable(onClick = onClick)
+            .padding(vertical = 16.dp, horizontal = 8.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+        Text(
+            stringResource(label),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

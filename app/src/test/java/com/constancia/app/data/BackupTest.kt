@@ -10,8 +10,11 @@ import com.constancia.app.data.local.entity.HabitEntity
 import com.constancia.app.data.local.entity.HabitLogEntity
 import com.constancia.app.data.local.entity.ReminderEntity
 import com.constancia.app.data.local.entity.TaskEntity
+import com.constancia.app.domain.model.DayPart
 import com.constancia.app.domain.model.FrequencyType
+import com.constancia.app.domain.model.HabitKind
 import com.constancia.app.domain.model.LogStatus
+import com.constancia.app.domain.model.RepeatRule
 import com.constancia.app.domain.model.TaskPriority
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -65,15 +68,21 @@ class BackupTest {
             createdAt = now, updatedAt = now,
         )
         assertEquals(habit, habit.toDto().toEntity())
+        val water = habit.copy(kind = HabitKind.COUNT, targetAmount = 8, unit = "vasos", dayPart = DayPart.MORNING)
+        assertEquals(water, water.toDto().toEntity())
 
         val log = HabitLogEntity(habitId = 7, date = LocalDate.of(2026, 11, 30), status = LogStatus.SKIPPED, note = "gripe", loggedAt = now)
         assertEquals(log, log.toDto().toEntity())
+        val partial = log.copy(status = LogStatus.PARTIAL, amount = 3)
+        assertEquals(partial, partial.toDto().toEntity())
 
         val task = TaskEntity(
             id = 3, title = "Llamar", dueDate = LocalDate.of(2026, 12, 2), priority = TaskPriority.HIGH,
             originalDueDate = LocalDate.of(2026, 11, 29), rescheduleCount = 2, createdAt = now, updatedAt = now,
         )
         assertEquals(task, task.toDto().toEntity())
+        val rent = task.copy(repeatRule = RepeatRule.MONTHLY, repeatDay = 31, nextTaskId = 9)
+        assertEquals(rent, rent.toDto().toEntity())
 
         val reminder = ReminderEntity.forHabit(7, LocalTime.of(20, 30), setOf(DayOfWeek.MONDAY), now).copy(id = 4)
         assertEquals(reminder, reminder.toDto().toEntity())

@@ -39,7 +39,7 @@ object CsvExporter {
                 "id", "nombre", "descripcion", "categoria", "icono", "color", "fecha_inicio", "frecuencia",
                 "dias", "veces_por_semana", "archivado", "creado", "dias_de_trayectoria", "racha_actual_dias",
                 "mejor_racha_dias", "fuerza_0_100", "constancia_semana_pct", "constancia_mes_pct",
-                "constancia_total_pct", "total_completados",
+                "constancia_total_pct", "total_completados", "tipo", "objetivo", "unidad", "momento",
             ),
         ) + data.habits.map { h ->
             val s = stats[h.id]
@@ -48,28 +48,30 @@ object CsvExporter {
                 frequencyLabel(h.frequencyType), daysLabel(h.daysOfWeekMask, h.frequencyType), h.timesPerWeek,
                 yesNo(h.archived), h.createdAt, s?.trajectory?.totalDays, s?.streak?.currentDays,
                 s?.streak?.bestDays, s?.strength, pct(s?.weekRate), pct(s?.monthRate), pct(s?.overallRate),
-                s?.totalCompletions,
+                s?.totalCompletions, kindLabel(h.kind), h.target, if (h.kind == "TIME") "minutos" else h.unit,
+                dayPartLabel(h.dayPart),
             )
         }
 
         files["registros.csv"] = listOf(
-            listOf("habito_id", "habito", "fecha", "dia_semana", "estado", "nota", "registrado_en"),
+            listOf("habito_id", "habito", "fecha", "dia_semana", "estado", "nota", "registrado_en", "cantidad"),
         ) + data.logs.map { l ->
             listOf(
                 l.habitId, habitNames[l.habitId], l.date, dayName(l.date),
-                if (l.status == "DONE") "cumplido" else "justificado", l.note, l.loggedAt,
+                statusLabel(l.status), l.note, l.loggedAt, l.amount,
             )
         }
 
         files["tareas.csv"] = listOf(
             listOf(
                 "id", "titulo", "notas", "fecha", "prioridad", "completada", "completada_en",
-                "reprogramar_automaticamente", "fecha_original", "veces_pospuesta", "creada",
+                "reprogramar_automaticamente", "fecha_original", "veces_pospuesta", "creada", "se_repite",
             ),
         ) + data.tasks.map { t ->
             listOf(
                 t.id, t.title, t.notes, t.dueDate, priorityLabel(t.priority), yesNo(t.completed), t.completedAt,
                 yesNo(t.autoReschedule), t.originalDueDate, t.rescheduleCount, t.createdAt,
+                repeatLabel(t.repeat),
             )
         }
 
@@ -125,6 +127,36 @@ object CsvExporter {
         if (type != "SPECIFIC_DAYS") return ""
         val names = listOf("L", "M", "X", "J", "V", "S", "D")
         return names.filterIndexed { i, _ -> mask and (1 shl i) != 0 }.joinToString(" ")
+    }
+
+    private fun kindLabel(kind: String) = when (kind) {
+        "COUNT" -> "cantidad"
+        "TIME" -> "tiempo"
+        "AVOID" -> "a evitar"
+        else -> "si o no"
+    }
+
+    private fun dayPartLabel(part: String) = when (part) {
+        "MORNING" -> "mañana"
+        "AFTERNOON" -> "tarde"
+        "NIGHT" -> "noche"
+        else -> ""
+    }
+
+    private fun statusLabel(status: String) = when (status) {
+        "DONE" -> "cumplido"
+        "PARTIAL" -> "a medias"
+        "RELAPSED" -> "recaida"
+        else -> "justificado"
+    }
+
+    private fun repeatLabel(rule: String?) = when (rule) {
+        "DAILY" -> "cada dia"
+        "WEEKDAYS" -> "de lunes a viernes"
+        "WEEKLY" -> "cada semana"
+        "MONTHLY" -> "cada mes"
+        "YEARLY" -> "cada año"
+        else -> ""
     }
 
     private fun priorityLabel(level: Int) = when (level) {

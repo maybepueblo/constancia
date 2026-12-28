@@ -56,10 +56,9 @@ fun rememberHaptics(): Haptics {
 fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.titleLarge,
         modifier = modifier
-            .padding(horizontal = 4.dp, vertical = 8.dp)
+            .padding(start = 4.dp, end = 4.dp, top = 12.dp, bottom = 6.dp)
             .semantics { heading() },
     )
 }

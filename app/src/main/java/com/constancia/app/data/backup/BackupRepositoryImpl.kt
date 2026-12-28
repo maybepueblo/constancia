@@ -15,6 +15,8 @@ import com.constancia.app.domain.stats.HabitHistory
 import com.constancia.app.domain.stats.HabitStatsCalculator
 import com.constancia.app.domain.stats.ProgressCalculator
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -38,6 +40,7 @@ class BackupRepositoryImpl @Inject constructor(
             exportedAt = time.now().toString(),
             habits = dao.habits().map { it.toDto() },
             logs = dao.logs().map { it.toDto() },
+            schedules = dao.schedules().map { it.toDto() },
             tasks = dao.tasks().map { it.toDto() },
             subtasks = dao.subtasks().map { it.toDto() },
             reminders = dao.reminders().map { it.toDto() },
@@ -48,13 +51,15 @@ class BackupRepositoryImpl @Inject constructor(
                 autoRescheduleByDefault = prefs.autoRescheduleByDefault,
                 themePreset = prefs.themePreset.name,
                 themeColors = prefs.customColors.toList(),
+                weeklySummary = prefs.weeklySummary,
             ),
         )
     }
 
-    override suspend fun exportBackup(password: String?): ByteArray {
+    // Cifrar, descifrar y leer JSON es trabajo pesado: nunca en el hilo de la interfaz.
+    override suspend fun exportBackup(password: String?): ByteArray = withContext(Dispatchers.Default) {
         val bytes = json.encodeToString(BackupFile.serializer(), snapshot()).toByteArray(Charsets.UTF_8)
-        return if (password.isNullOrEmpty()) bytes else BackupCrypto.encrypt(bytes, password.toCharArray())
+        if (password.isNullOrEmpty()) bytes else BackupCrypto.encrypt(bytes, password.toCharArray())
     }
 
     private sealed interface Parsed {
@@ -65,7 +70,10 @@ class BackupRepositoryImpl @Inject constructor(
         data object Newer : Parsed
     }
 
-    private fun parse(bytes: ByteArray, password: String?): Parsed {
+    private suspend fun parse(bytes: ByteArray, password: String?): Parsed =
+        withContext(Dispatchers.Default) { parseBlocking(bytes, password) }
+
+    private fun parseBlocking(bytes: ByteArray, password: String?): Parsed {
         val plain = if (BackupCrypto.isEncrypted(bytes)) {
             if (password.isNullOrEmpty()) return Parsed.NeedsPassword
             try {
@@ -112,6 +120,7 @@ class BackupRepositoryImpl @Inject constructor(
             dao.replaceAll(
                 habits = habits,
                 logs = file.logs.filter { it.habitId in habitIds }.map { it.toEntity() },
+                schedules = file.schedules.filter { it.habitId in habitIds }.map { it.toEntity() },
                 tasks = tasks,
                 subtasks = file.subtasks.filter { it.taskId in taskIds }.map { it.toEntity() },
                 reminders = file.reminders
@@ -129,6 +138,7 @@ class BackupRepositoryImpl @Inject constructor(
         file.preferences?.let { p ->
             ThemeMode.entries.firstOrNull { it.name == p.themeMode }?.let { preferences.setThemeMode(it) }
             preferences.setAutoRescheduleByDefault(p.autoRescheduleByDefault)
+            preferences.setWeeklySummary(p.weeklySummary)
             val preset = p.themePreset?.let { name -> ThemePreset.entries.firstOrNull { it.name == name } }
             val colors = p.themeColors?.let(ThemeColors::fromList)
             when {
@@ -146,16 +156,21 @@ class BackupRepositoryImpl @Inject constructor(
     override suspend fun currentSummary(): BackupSummary =
         BackupSummary(dao.countHabits(), dao.countLogs(), dao.countTasks(), null)
 
-    override suspend fun exportCsvZip(): ByteArray {
+    override suspend fun exportCsvZip(): ByteArray = withContext(Dispatchers.Default) {
         val data = snapshot()
         val today = time.today()
         val habitEntities = dao.habits()
+        val schedules = dao.schedules().groupBy { it.habitId }
         val logsByHabit = dao.logs().groupBy { it.habitId }
         val histories = habitEntities.map { h ->
-            HabitHistory(h.toDomain(), logsByHabit[h.id].orEmpty().map { it.toDomain() })
+            HabitHistory(
+                habit = h.toDomain(),
+                logs = logsByHabit[h.id].orEmpty().map { it.toDomain() },
+                schedule = schedules[h.id].orEmpty().map { it.toDomain() },
+            )
         }
-        val stats = histories.associate { it.habit.id to HabitStatsCalculator.compute(it.habit, it.logs, today) }
+        val stats = histories.associate { it.habit.id to HabitStatsCalculator.compute(it, today) }
         val monthly = ProgressCalculator.monthlyEvolution(histories.filter { !it.habit.archived }, today, 12)
-        return CsvExporter.export(data, stats, monthly)
+        CsvExporter.export(data, stats, monthly)
     }
 }

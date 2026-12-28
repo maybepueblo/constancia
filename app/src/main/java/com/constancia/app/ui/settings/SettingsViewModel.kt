@@ -8,6 +8,7 @@ import com.constancia.app.domain.model.ThemePreset
 import com.constancia.app.domain.model.UserPreferences
 import com.constancia.app.domain.usecase.settings.ObservePreferencesUseCase
 import com.constancia.app.domain.usecase.settings.UpdatePreferencesUseCase
+import com.constancia.app.ui.lock.AppLock
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -39,6 +40,15 @@ class SettingsViewModel @Inject constructor(
 
     fun resetTheme() {
         viewModelScope.launch { updatePreferences.resetTheme() }
+    }
+
+    fun setWeeklySummary(enabled: Boolean) {
+        viewModelScope.launch { updatePreferences.weeklySummary(enabled) }
+    }
+
+    fun setAppLock(enabled: Boolean) {
+        if (enabled) AppLock.unlock() // ya está dentro: no se le echa al activarlo
+        viewModelScope.launch { updatePreferences.appLock(enabled) }
     }
 
     fun setAutoReschedule(enabled: Boolean) {

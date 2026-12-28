@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.constancia.app.domain.model.ColorZone
 import com.constancia.app.domain.model.ThemeColors
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
+import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -31,6 +33,10 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         val THEME_PRESET = stringPreferencesKey("theme_preset")
         val THEME_COLORS = stringPreferencesKey("theme_colors")
         val AUTO_RESCHEDULE = booleanPreferencesKey("auto_reschedule_default")
+        val LAST_BACKUP = longPreferencesKey("last_backup_epoch_day")
+        val WEEKLY_SUMMARY = booleanPreferencesKey("weekly_summary")
+        val APP_LOCK = booleanPreferencesKey("app_lock")
+        val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
     }
 
     override val preferences: Flow<UserPreferences> = dataStore.data
@@ -46,6 +52,10 @@ class UserPreferencesRepositoryImpl @Inject constructor(
                     ?: defaults.themePreset,
                 customColors = prefs[Keys.THEME_COLORS]?.let(::decodeColors) ?: defaults.customColors,
                 autoRescheduleByDefault = prefs[Keys.AUTO_RESCHEDULE] ?: defaults.autoRescheduleByDefault,
+                lastBackupOn = prefs[Keys.LAST_BACKUP]?.let(LocalDate::ofEpochDay),
+                weeklySummary = prefs[Keys.WEEKLY_SUMMARY] ?: defaults.weeklySummary,
+                appLock = prefs[Keys.APP_LOCK] ?: defaults.appLock,
+                onboardingDone = prefs[Keys.ONBOARDING_DONE] ?: defaults.onboardingDone,
             )
         }
         .distinctUntilChanged()
@@ -84,5 +94,21 @@ class UserPreferencesRepositoryImpl @Inject constructor(
 
     override suspend fun setAutoRescheduleByDefault(enabled: Boolean) {
         dataStore.edit { it[Keys.AUTO_RESCHEDULE] = enabled }
+    }
+
+    override suspend fun setLastBackupOn(date: LocalDate) {
+        dataStore.edit { it[Keys.LAST_BACKUP] = date.toEpochDay() }
+    }
+
+    override suspend fun setWeeklySummary(enabled: Boolean) {
+        dataStore.edit { it[Keys.WEEKLY_SUMMARY] = enabled }
+    }
+
+    override suspend fun setAppLock(enabled: Boolean) {
+        dataStore.edit { it[Keys.APP_LOCK] = enabled }
+    }
+
+    override suspend fun setOnboardingDone() {
+        dataStore.edit { it[Keys.ONBOARDING_DONE] = true }
     }
 }

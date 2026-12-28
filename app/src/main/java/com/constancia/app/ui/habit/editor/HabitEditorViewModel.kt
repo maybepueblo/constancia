@@ -5,9 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.constancia.app.core.time.TimeProvider
+import com.constancia.app.domain.model.DayPart
 import com.constancia.app.domain.model.FrequencyType
 import com.constancia.app.domain.model.Habit
 import com.constancia.app.domain.model.HabitFrequency
+import com.constancia.app.domain.model.HabitKind
 import com.constancia.app.domain.model.ReminderDraft
 import com.constancia.app.domain.usecase.habit.ArchiveHabitUseCase
 import com.constancia.app.domain.usecase.habit.GetHabitUseCase
@@ -45,13 +47,38 @@ data class HabitEditorState(
     val frequencyType: FrequencyType = FrequencyType.DAILY,
     val days: Set<DayOfWeek> = setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY),
     val timesPerWeek: Int = 3,
+    val kind: HabitKind = HabitKind.CHECK,
+    /** Texto del objetivo (unidades o minutos), tal como se escribe. */
+    val target: String = "",
+    val unit: String = "",
+    val dayPart: DayPart = DayPart.ANY,
+    /** Tipo guardado; null si es nuevo. */
+    val savedKind: HabitKind? = null,
     val reminders: List<ReminderDraft> = emptyList(),
+    /** Frecuencia guardada, si el hábito empezó antes de hoy; null si es nuevo. */
+    val savedFrequency: HabitFrequency? = null,
+    /** Aplicar el cambio de frecuencia también al historial. */
+    val applyToPast: Boolean = false,
     val error: HabitValidationError? = null,
     val isSaving: Boolean = false,
     /** true tras guardar/archivar: la pantalla vuelve atrás. */
     val finished: Boolean = false,
 ) {
     val isEditing: Boolean get() = habitId != 0L
+
+    /** "A evitar" cuenta al revés que el resto: cambiar de uno a otro daría la vuelta al historial. */
+    fun canPick(other: HabitKind): Boolean =
+        savedKind == null || (savedKind == HabitKind.AVOID) == (other == HabitKind.AVOID)
+
+    val frequency: HabitFrequency
+        get() = when (frequencyType) {
+            FrequencyType.DAILY -> HabitFrequency.Daily
+            FrequencyType.SPECIFIC_DAYS -> HabitFrequency.SpecificDays(days)
+            FrequencyType.TIMES_PER_WEEK -> HabitFrequency.TimesPerWeek(timesPerWeek)
+        }
+
+    /** Solo importa si el hábito ya tiene historial que juzgar. */
+    val frequencyChanged: Boolean get() = kind != HabitKind.AVOID && savedFrequency != null && savedFrequency != frequency
 }
 
 @HiltViewModel
@@ -104,6 +131,12 @@ class HabitEditorViewModel @Inject constructor(
                             days = (habit.frequency as? HabitFrequency.SpecificDays)?.days ?: current.days,
                             timesPerWeek = (habit.frequency as? HabitFrequency.TimesPerWeek)?.times ?: current.timesPerWeek,
                             reminders = reminders,
+                            kind = habit.kind,
+                            savedKind = habit.kind,
+                            target = habit.target?.toString().orEmpty(),
+                            unit = habit.unit.orEmpty(),
+                            dayPart = habit.dayPart,
+                            savedFrequency = habit.frequency.takeIf { habit.startDate.isBefore(current.startDate) },
                         )
                     }
                 }
@@ -122,6 +155,17 @@ class HabitEditorViewModel @Inject constructor(
     fun onStartDateChange(date: LocalDate) = _state.update { it.copy(startDate = date) }
     fun onFrequencyTypeChange(type: FrequencyType) = _state.update { it.copy(frequencyType = type, error = null) }
 
+    fun onKindChange(kind: HabitKind) = _state.update {
+        if (it.canPick(kind)) it.copy(kind = kind, error = null) else it
+    }
+
+    fun onTargetChange(value: String) = _state.update {
+        it.copy(target = value.filter(Char::isDigit).take(6), error = it.error.takeUnless { e -> e == HabitValidationError.TARGET_REQUIRED })
+    }
+
+    fun onUnitChange(value: String) = _state.update { it.copy(unit = value.take(20)) }
+    fun onDayPartChange(part: DayPart) = _state.update { it.copy(dayPart = part) }
+
     fun onToggleDay(day: DayOfWeek) = _state.update {
         val days = if (day in it.days) it.days - day else it.days + day
         it.copy(days = days, error = null)
@@ -130,6 +174,8 @@ class HabitEditorViewModel @Inject constructor(
     fun onTimesPerWeekChange(delta: Int) = _state.update {
         it.copy(timesPerWeek = (it.timesPerWeek + delta).coerceIn(1, HabitFrequency.MAX_TIMES_PER_WEEK))
     }
+
+    fun onApplyToPastChange(value: Boolean) = _state.update { it.copy(applyToPast = value) }
 
     // ---------------------------------------------------------------- Recordatorios
 
@@ -177,17 +223,17 @@ class HabitEditorViewModel @Inject constructor(
             iconKey = s.iconKey,
             colorArgb = s.colorArgb,
             startDate = s.startDate,
-            frequency = when (s.frequencyType) {
-                FrequencyType.DAILY -> HabitFrequency.Daily
-                FrequencyType.SPECIFIC_DAYS -> HabitFrequency.SpecificDays(s.days)
-                FrequencyType.TIMES_PER_WEEK -> HabitFrequency.TimesPerWeek(s.timesPerWeek)
-            },
+            frequency = s.frequency,
             sortOrder = original?.sortOrder ?: 0,
             archived = original?.archived ?: false,
+            kind = s.kind,
+            target = s.target.toIntOrNull(),
+            unit = s.unit,
+            dayPart = s.dayPart,
         )
         _state.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            when (val result = saveHabit(habit)) {
+            when (val result = saveHabit(habit, applyToPast = s.applyToPast)) {
                 is SaveHabitResult.Success -> {
                     saveHabitReminders(result.habitId, _state.value.reminders)
                     _state.update { it.copy(isSaving = false, finished = true) }

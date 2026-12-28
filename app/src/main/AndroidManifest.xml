@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- Reprogramar las alarmas tras reiniciar el dispositivo. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Bloqueo opcional de la app con la huella, la cara o el PIN del móvil. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <application
         android:name=".ConstanciaApp"
@@ -47,6 +49,21 @@
             android:name=".notification.ReminderAlarmReceiver"
             android:exported="false" />
 
+        <!-- Cambio de día: tareas vencidas, hitos, alarmas y widget. -->
+        <receiver
+            android:name=".notification.DayChangeReceiver"
+            android:exported="false" />
+
+        <!-- Aviso del domingo con el resumen de la semana. -->
+        <receiver
+            android:name=".notification.WeeklySummaryReceiver"
+            android:exported="false" />
+
+        <!-- Fin del temporizador y botones de su notificación. -->
+        <receiver
+            android:name=".timer.TimerReceiver"
+            android:exported="false" />
+
         <!-- Acciones rápidas de la notificación: Completar / Posponer 1 hora. -->
         <receiver
             android:name=".notification.NotificationActionReceiver"
@@ -63,6 +80,19 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/streak_widget_info" />
+        </receiver>
+
+        <!-- Widget con los hábitos de hoy, para marcarlos sin abrir la app. -->
+        <receiver
+            android:name=".widget.HabitsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_habits_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/habits_widget_info" />
         </receiver>
 
         <!-- Difusiones protegidas del sistema: no pueden ser enviadas por otras apps. -->
